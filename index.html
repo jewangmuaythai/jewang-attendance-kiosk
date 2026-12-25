@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#111317">
-<meta name="description" content="무에타이 제왕회관 0원 출석 키오스크 v2.1 — 얼굴 인식 + 4자리 번호 출석 + 회비 납부 관리 + 구글 시트 실시간 연동 + 5개국어(KO·EN·TH·ZH·JA) 화면·내장 환영 음성.">
+<meta name="description" content="무에타이 제왕회관 0원 출석 키오스크 v2.2 — 얼굴 인식 + 4자리 번호 출석 + 회비 납부 관리 + 구글 시트 실시간 연동 + 5개국어(KO·EN·TH·ZH·JA) 화면·내장 환영 음성 + 원클릭 자동 연결(URL #해시).">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>무에타이 제왕회관 출석 키오스크</title>
 <!--
-  무에타이 제왕회관 출석 키오스크 v2.1
+  무에타이 제왕회관 출석 키오스크 v2.2
   - 단일 HTML 파일 · 0원 (외부 서버 없음)
   - 이 기기 localStorage에 즉시 저장 + (설정 시) 관장님 구글 시트 「제왕회관 출석·회비부」로 실시간 동기화
     · 앱스 스크립트 웹 앱 URL + 비밀 동기화 토큰을 [관장님 관리 → 설정 → ☁️ 구글 시트 실시간 연동]에 넣으면 켜짐
@@ -25,6 +25,13 @@
              · 언어 버튼을 누르면 그 언어 환영 음성을 한 번 미리 들려줌 (음성 설정이 켜져 있을 때만 · 첫 로드 때는 재생 안 함)
              · 첫 터치에서 오디오 언락 · 음성 설정을 끄면 MP3·TTS 모두 재생 안 함
              · 언어 버튼은 자기 나라 말(한국어 EN ไทย 中文 日本語) · 등록 얼굴 없음 안내는 얼굴 탭 안에만 깔끔하게(관리 진입 경로 미노출)
+  - v2.2 추가: ⚡ 1클릭 자동 연결 (URL #해시 부트스트랩)
+             · 링크 …/#autosync=1&url=<웹 앱 URL>&token=<토큰> 을 누르면 페이지가 열리자마자
+               url·token·enabled=true를 localStorage에 저장하고, 주소창의 #파라미터를 history.replaceState로 즉시 지운 뒤,
+               ping → pull 을 자동 실행해 구글 시트 실시간 연동을 마칩니다. (시트가 비어 있으면 이 기기 기록은 그대로 둠)
+             · # 뒤의 값은 서버로 전송되지 않습니다. 조건이 안 맞는 url(예: http://…)은 무시하고 연결하지 않습니다.
+             · 이 저장소(index.html)에는 실제 웹 앱 URL·동기화 토큰이 들어 있지 않습니다. (1클릭 링크는 관장님께만 전달)
+             · 🔧 설정 탭을 열면 본문 스크롤을 맨 위로 되돌려 '웹 앱 URL' 칸이 항상 한눈에 보입니다.
   - 4자리 번호 출석은 파일을 그대로 열어도(file://) 바로 동작합니다.
   - 얼굴 인식은 https:// 주소에서 네트워크로 face-api.js(CDN)와 모델을 불러와 동작합니다.
 -->
@@ -538,7 +545,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     </section>
   </main>
 
-  <footer class="footer-line">출석 키오스크 v2.1 · 🔒 이 기기·관장님 구글 시트에만 저장</footer>
+  <footer class="footer-line">출석 키오스크 v2.2 · 🔒 이 기기·관장님 구글 시트에만 저장</footer>
 </div>
 
 <!-- ============ 출석 결과 오버레이 ============ -->
@@ -868,7 +875,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
   /* =====================================================================
      0. 상수 · 유틸
      ===================================================================== */
-  const APP_VERSION = '2.1';
+  const APP_VERSION = '2.2';
   const STORAGE_KEY = 'jewang_attendance_kiosk_v1';
   const FACE_SOURCES = [
     { lib: 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.min.js',
@@ -3393,6 +3400,8 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
         adminTab = btn.dataset.adminTab;
         renderAdminTabs();
         renderAdminBody();
+        // v2.2: 탭을 바꾸면 본문 스크롤을 맨 위로 되돌림 — 🔧 설정 탭의 '웹 앱 URL' 칸이 항상 맨 위에 한눈에 보이도록
+        const sc = $('#adminBodyScroll'); if (sc) sc.scrollTop = 0;
       });
     });
     $('#confirmOk').addEventListener('click', function () { resolveConfirm(true); });
@@ -4179,6 +4188,94 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     enqueueSync('push_all', fullSnapshot(), { supersede: true });
   }
 
+  /* ---------- v2.2: 1회 원클릭 자동 연결 (URL #해시 부트스트랩) ----------
+     · 관장님께만 채팅으로 보내는 링크:  …/#autosync=1&url=<웹 앱 URL>&token=<토큰>
+       (autosync=1 대신 syncUrl·syncToken 둘 다 있으면 같은 동작)
+     · # 뒤의 값(해시 프래그먼트)은 서버로 전송되지 않고 브라우저 안에만 있습니다.
+     · 읽는 즉시 localStorage에 저장하고 history.replaceState로 주소창에서 지워
+       브라우저 화면·공유 시 토큰이 보이지 않게 합니다.
+     · 조건: url은 https://script.google.com/macros/s/…/exec(또는 dev), token은 비어 있지 않음
+     · 조건이 안 맞으면 아무것도 저장하지 않고 해시만 지웁니다. (일반 주소는 기존과 똑같이 동작)
+     ※ 이 파일에는 관장님의 실제 웹 앱 URL·동기화 토큰이 절대 들어 있지 않습니다. ---------- */
+  function readAutoSyncHash() {
+    let raw = '';
+    try { raw = String((window.location && window.location.hash) || '').replace(/^#/, ''); } catch (e) { raw = ''; }
+    if (!raw) return null;
+    let p;
+    try { p = new URLSearchParams(raw); } catch (e) { return null; }
+    const hasAny = p.has('autosync') || p.has('url') || p.has('token') || p.has('syncUrl') || p.has('syncToken');
+    if (!hasAny) return null;
+    const url = String(p.get('url') || p.get('syncUrl') || '').trim();
+    const token = String(p.get('token') || p.get('syncToken') || '').trim();
+    const flag = String(p.get('autosync') || '').trim().toLowerCase();
+    const wants = (flag === '1' || flag === 'true' || flag === 'yes' || flag === 'on') || (!!p.get('syncUrl') && !!p.get('syncToken'));
+    const validUrl = url.indexOf('https://script.google.com/macros/s/') === 0 && isAppsScriptUrl(url);
+    const valid = wants && validUrl && token.length > 0 && token.length <= 512;
+    return { wants: wants, url: url, token: token, valid: valid };
+  }
+  function clearAutoSyncHash() {
+    try {
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+    } catch (e) {
+      try { window.location.hash = ''; } catch (e2) {}
+    }
+  }
+  /** #해시를 읽어 저장까지 끝내고, 저장했으면 { applied: true }를 돌려줍니다. (ping·pull 은 runAutoSyncBootstrap 이 실행) */
+  function applyAutoSyncHash() {
+    const h = readAutoSyncHash();
+    if (!h) return null;
+    clearAutoSyncHash();   // 유효하든 아니든 주소창의 #파라미터(토큰)를 즉시 지움
+    if (!h.wants) return { applied: false, error: 'ignored' };
+    if (!h.valid) {
+      toast('⚠ 자동 연결 링크가 올바르지 않아 연결하지 않았어요. 링크를 다시 확인해 주세요.', 'error');
+      return { applied: false, error: 'invalid' };
+    }
+    syncCfg.url = h.url;
+    syncCfg.token = h.token;
+    syncCfg.enabled = true;
+    syncCfg.lastError = '';
+    saveSyncCfg();
+    // 설정 입력칸 UI도 즉시 맞춤
+    const su = $('#setSyncUrl'), stk = $('#setSyncToken'), son = $('#setSyncOn');
+    if (su) su.value = h.url;
+    if (stk) stk.value = h.token;
+    if (son) son.checked = true;
+    const sonAlt = $('#setSyncEnabled'); if (sonAlt) sonAlt.checked = true;   // (혹시 다른 id로 쓸 때 대비)
+    updateSyncUI();
+    return { applied: true, url: h.url, token: h.token };
+  }
+  function runAutoSyncBootstrap() {
+    toast('☁️ 구글 시트 자동 연결 중…', 'info');
+    setSyncState('syncing');
+    return withSync(async function () {
+      const g = await syncGet('ping');
+      if (!g.ok) {
+        if (g.error === 'network') setSyncState('offline', g.message);
+        else { syncCfg.lastError = g.message || g.error; saveSyncCfg(); setSyncState('error', g.message || g.error); }
+        toast('자동 연결에 실패했어요: ' + (g.message || g.error), 'error');
+        return g;
+      }
+      const p = await syncGet('pull');
+      if (!p.ok) {
+        if (p.error === 'network') setSyncState('offline', p.message);
+        else { syncCfg.lastError = p.message || p.error; saveSyncCfg(); setSyncState('error', p.message || p.error); }
+        toast('연결은 됐지만 시트를 불러오지 못했어요: ' + (p.message || p.error), 'error');
+        return p;
+      }
+      const applied = applyRemoteData(p.data);
+      syncLastPullAt = Date.now();
+      syncCfg.lastSyncAt = new Date().toISOString();
+      syncCfg.lastError = '';
+      saveSyncCfg();
+      setSyncState('synced');
+      if (!applied.empty && applied.changed) refreshAdminData();
+      toast('🟢 구글 시트 실시간 연동 완료!', 'success');
+      return { ok: true, empty: !!applied.empty, changed: !!applied.changed };
+    });
+  }
+
   function initSync() {
     loadSyncLocal();
     updateSyncUI();
@@ -4195,8 +4292,17 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       if (syncQueue.length) scheduleFlush(50);
       else if (Date.now() - syncLastPullAt >= SYNC_PULL_MS && !isOverlayOpen()) syncBackgroundPull();
     });
+    // v2.2: 이미 열려 있는 탭에 1클릭 링크를 붙여 넣으면(같은 문서라 새로고침 없이 #만 바뀜) 그때도 자동 연결
+    window.addEventListener('hashchange', function () {
+      const hb = applyAutoSyncHash();
+      if (hb && hb.applied) runAutoSyncBootstrap();
+    });
     syncTicker = setInterval(syncTick, SYNC_TICK_MS);
-    if (isSyncActive()) {
+    // v2.2: 페이지 로드 직후 #autosync=1&url=…&token=… 해시를 검사해 1클릭 자동 연결
+    const boot = applyAutoSyncHash();
+    if (boot && boot.applied) {
+      runAutoSyncBootstrap();
+    } else if (isSyncActive()) {
       setSyncState('pending');
       setTimeout(function () { syncStartup(); }, 1200);
     }

@@ -4,16 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#111317">
-<meta name="description" content="무에타이 제왕회관 0원 출석 키오스크 v1.1 — 얼굴 인식 + 4자리 번호 출석 + 회비 납부 관리. 모든 기록은 이 기기에만 저장됩니다.">
+<meta name="description" content="무에타이 제왕회관 0원 출석 키오스크 v2.0 — 얼굴 인식 + 4자리 번호 출석 + 회비 납부 관리 + 구글 시트 실시간 연동 + 5개국어(KO·EN·TH·ZH·JA).">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>무에타이 제왕회관 출석 키오스크</title>
 <!--
-  무에타이 제왕회관 출석 키오스크 v1.1
-  - 단일 HTML 파일 · 서버 없음 · 0원
-  - 모든 데이터(수련생·출석·얼굴 특징값·회비 납부 내역·설정)는 이 기기의 localStorage에만 저장됩니다.
-  - v1.1 추가: 회비 납부일·금액·메모, 납부 처리(만료일 +1개월 연장), 💰 회비 관리 탭, 회비 CSV 내보내기
+  무에타이 제왕회관 출석 키오스크 v2.0
+  - 단일 HTML 파일 · 0원 (외부 서버 없음)
+  - 이 기기 localStorage에 즉시 저장 + (설정 시) 관장님 구글 시트 「제왕회관 출석·회비부」로 실시간 동기화
+    · 앱스 스크립트 웹 앱 URL + 비밀 동기화 토큰을 [관장님 관리 → 설정 → ☁️ 구글 시트 실시간 연동]에 넣으면 켜짐
+    · 인터넷이 끊기면 대기열(localStorage)에 쌓아 두고 다시 연결되면 자동 재전송 · 60초마다 자동 최신화
+    · 설정이 없으면 로컬 모드(이 기기에만 저장 — v1.1과 동일)
+  - v1.1 기능 유지: 회비 납부 관리·회비 관리 탭·회비 CSV·공식 도장 마크(숨은 관리자 진입)·얼굴 인식+4자리 번호 출석
+  - v2.0 추가: ☁️ 구글 시트 실시간 연동(웹 앱 URL·토큰·연결 테스트·불러오기·전체 보내기·헤더 상태 점)
+             + 출석 화면 5개국어(KO·EN·TH·ZH·JA) 언어 pill + 언어별 음성 인사 (관장님 관리 화면은 한국어)
   - 4자리 번호 출석은 파일을 그대로 열어도(file://) 바로 동작합니다.
   - 얼굴 인식은 https:// 주소에서 네트워크로 face-api.js(CDN)와 모델을 불러와 동작합니다.
 -->
@@ -405,6 +410,38 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
   .admin-tab{padding:0 9px;font-size:.8rem}
   .fee-filter{min-height:46px;padding:0 11px;font-size:.82rem}
 }
+
+/* ================= v2.0: 다국어 언어 선택 · 구글 시트 실시간 동기화 ================= */
+.lang-bar{display:flex;gap:6px;justify-content:flex-end;align-items:center;flex:0 0 auto;margin-top:-4px}
+.lang-pill{min-height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--line2);background:#151a21;color:var(--dim);
+  font-size:.76rem;font-weight:800;letter-spacing:.05em;line-height:1;touch-action:manipulation;
+  transition:border-color .15s,background .15s,color .15s}
+.lang-pill.active{background:linear-gradient(180deg,#2b2415,#1c1810);border-color:var(--gold);color:var(--gold2);box-shadow:inset 0 0 0 1px rgba(212,168,75,.25)}
+.lang-pill:active{transform:translateY(1px)}
+.sync-dot{width:10px;height:10px;border-radius:50%;flex:0 0 auto;background:#5d6673;box-shadow:0 0 0 1px rgba(255,255,255,.06);
+  transition:background .2s,box-shadow .2s}
+.sync-dot[data-kind="emerald"]{background:var(--emerald2);box-shadow:0 0 8px rgba(47,208,142,.75)}
+.sync-dot[data-kind="amber"]{background:var(--amber);box-shadow:0 0 8px rgba(240,178,50,.65);animation:blink 1.4s infinite}
+.sync-card{grid-column:1 / -1}
+.sync-card h4{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sync-badge{font-size:.72rem;font-weight:800;padding:3px 10px;border-radius:999px;border:1px solid var(--line2);background:#1b2029;color:var(--dim);letter-spacing:.02em}
+.sync-badge[data-kind="emerald"]{background:#10261d;border-color:#2a6b4f;color:var(--emerald2)}
+.sync-badge[data-kind="amber"]{background:#2a2211;border-color:var(--gold-dim);color:var(--gold2)}
+.sync-grid{display:grid;grid-template-columns:1fr;gap:8px;margin:8px 0 10px}
+.sync-token-wrap{display:flex;gap:6px;align-items:stretch}
+.sync-token-wrap input{width:auto;flex:1 1 auto;min-width:0}
+.sync-token-wrap .btn{min-height:48px;padding:0 12px;flex:0 0 auto}
+.sync-actions{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 10px}
+.sync-actions .btn{min-height:52px}
+.sync-status{font-size:.84rem;color:#cfd5df;background:#12161c;border:1px dashed var(--line2);border-radius:10px;padding:8px 11px;line-height:1.5}
+@media (max-width:640px){
+  .lang-pill{min-height:28px;padding:0 10px;font-size:.7rem}
+  .lang-bar{gap:5px}
+}
+@media (max-height:520px){
+  .lang-bar{margin-top:-6px}
+  .lang-pill{min-height:26px;padding:0 10px;font-size:.68rem}
+}
 </style>
 </head>
 <body>
@@ -421,6 +458,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       </div>
     </div>
     <div class="top-right">
+      <span id="syncDot" class="sync-dot" data-kind="local" title="로컬 모드 — 이 기기에만 저장" aria-hidden="true"></span>
       <div class="clock">
         <div id="clockTime">--:--:--</div>
         <div id="clockDate"></div>
@@ -433,6 +471,13 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       <button type="button" class="tab" id="tabFace" data-tab="face" role="tab" aria-selected="false">📷 얼굴 인식 출석</button>
       <button type="button" class="tab active" id="tabCode" data-tab="code" role="tab" aria-selected="true">🔢 4자리 번호 출석</button>
     </div>
+    <div class="lang-bar" id="langBar" role="group" aria-label="언어 선택">
+      <button type="button" class="lang-pill active" data-lang="ko" aria-pressed="true">KO</button>
+      <button type="button" class="lang-pill" data-lang="en" aria-pressed="false">EN</button>
+      <button type="button" class="lang-pill" data-lang="th" aria-pressed="false">TH</button>
+      <button type="button" class="lang-pill" data-lang="zh" aria-pressed="false">ZH</button>
+      <button type="button" class="lang-pill" data-lang="ja" aria-pressed="false">JA</button>
+    </div>
 
     <div id="fallbackNote" class="fallback-note" hidden>
       <span id="fallbackNoteText"></span>
@@ -443,7 +488,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     <section class="panel" id="panel-face" hidden>
       <div class="stage" id="faceStage">
         <video id="kioskVideo" autoplay playsinline muted></video>
-        <div class="stage-placeholder" id="stagePlaceholder"><b>📷</b><span>카메라 화면</span></div>
+        <div class="stage-placeholder" id="stagePlaceholder"><b>📷</b><span id="stagePlaceholderText">카메라 화면</span></div>
         <div class="oval" id="faceOval"></div>
         <div class="status-pill" id="faceStatus" data-kind="busy"><span class="dot"></span><span id="faceStatusText">카메라 준비</span></div>
       </div>
@@ -459,7 +504,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     <section class="panel" id="panel-code">
       <div class="code-layout">
         <div class="code-display">
-          <div class="code-title">휴대폰 뒷자리 4자리를 눌러 주세요</div>
+          <div class="code-title" id="codeTitle">휴대폰 뒷자리 4자리를 눌러 주세요</div>
           <div class="code-slots" id="codeSlots">
             <div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div>
           </div>
@@ -475,15 +520,15 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
           <button type="button" data-key="7">7</button>
           <button type="button" data-key="8">8</button>
           <button type="button" data-key="9">9</button>
-          <button type="button" data-key="del" class="key-fn">지우기</button>
+          <button type="button" data-key="del" class="key-fn" id="keyDel">지우기</button>
           <button type="button" data-key="0">0</button>
-          <button type="button" data-key="ok" class="key-ok">출석</button>
+          <button type="button" data-key="ok" class="key-ok" id="keyOk">출석</button>
         </div>
       </div>
     </section>
   </main>
 
-  <footer class="footer-line">출석 키오스크 v1.1 · 🔒 모든 기록은 이 기기에만 저장됩니다 (서버 전송 없음)</footer>
+  <footer class="footer-line">출석 키오스크 v2.0 · 🔒 이 기기·관장님 구글 시트에만 저장</footer>
 </div>
 
 <!-- ============ 출석 결과 오버레이 ============ -->
@@ -495,14 +540,14 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     <div class="result-group" id="resultGroup" hidden></div>
     <div class="result-time" id="resultTime"></div>
     <div class="result-stats">
-      <div class="stat"><div class="stat-num" id="resultMonth">0회</div><div class="stat-label">이번 달</div></div>
-      <div class="stat"><div class="stat-num" id="resultTotal">0회</div><div class="stat-label">전체 출석</div></div>
+      <div class="stat"><div class="stat-num" id="resultMonth">0회</div><div class="stat-label" id="resultMonthLabel">이번 달</div></div>
+      <div class="stat"><div class="stat-num" id="resultTotal">0회</div><div class="stat-label" id="resultTotalLabel">전체 출석</div></div>
       <div class="stat" id="resultDaysWrap"><div class="stat-num" id="resultDays">-</div><div class="stat-label" id="resultDaysLabel">만료까지</div></div>
     </div>
     <div class="result-badge" id="resultBadge" hidden></div>
     <div class="result-fee" id="resultFee" hidden></div>
     <div class="result-method" id="resultMethod"></div>
-    <div class="result-hint">화면을 누르면 닫힙니다 · 잠시 뒤 자동으로 닫혀요</div>
+    <div class="result-hint" id="resultHint">화면을 누르면 닫힙니다 · 잠시 뒤 자동으로 닫혀요</div>
     <div class="result-timer"><i id="resultTimerBar"></i></div>
   </div>
 </div>
@@ -510,7 +555,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
 <!-- ============ 오늘 이미 출석: 한 번 더 기록할까요? ============ -->
 <div id="extraOverlay" class="overlay" hidden>
   <div class="extra-card">
-    <div class="extra-title">오늘 이미 출석했어요</div>
+    <div class="extra-title" id="extraTitle">오늘 이미 출석했어요</div>
     <div class="extra-name" id="extraName"></div>
     <p class="extra-sub" id="extraSub"></p>
     <div class="extra-actions">
@@ -523,7 +568,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
 <!-- ============ 같은 뒷자리 회원 선택 ============ -->
 <div id="pickerOverlay" class="overlay" hidden>
   <div class="picker-card">
-    <div class="extra-title">같은 번호를 쓰는 회원이 여러 명이에요</div>
+    <div class="extra-title" id="pickerTitle">같은 번호를 쓰는 회원이 여러 명이에요</div>
     <p class="picker-sub" id="pickerSub"></p>
     <div id="pickerList"></div>
     <button type="button" class="btn ghost big" id="pickerCancel">취소</button>
@@ -666,6 +711,29 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
         <!-- ===== 설정 ===== -->
         <section class="admin-section" id="adminSec-settings" hidden>
           <div class="set-grid">
+            <div class="set-card sync-card" id="syncCard">
+              <h4>☁️ 구글 시트 실시간 연동 <span class="sync-badge" id="syncBadge" data-kind="local">로컬 모드</span></h4>
+              <p class="small">관장님 구글 계정(emperormuaythai@gmail.com)의 시트 <b>「제왕회관 출석·회비부」</b>와 이 키오스크를 실시간으로 맞춥니다. 기록은 관장님 구글 드라이브 안에만 저장되고 비용은 <b>0원</b>입니다. 앱스 스크립트 붙여넣기·배포는 <b>README_설치안내.md</b>를 보세요. (URL·토큰을 비워 두면 예전처럼 이 기기에만 저장합니다)</p>
+              <div class="sync-grid">
+                <label class="field"><span>웹 앱 URL (https://script.google.com/macros/s/.../exec)</span>
+                  <input id="setSyncUrl" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" spellcheck="false">
+                </label>
+                <label class="field"><span>동기화 토큰 (앱스 스크립트의 SYNC_TOKEN 값)</span>
+                  <span class="sync-token-wrap">
+                    <input id="setSyncToken" type="password" placeholder="예: jw2-..." autocomplete="off" spellcheck="false">
+                    <button type="button" class="btn sm ghost" id="btnSyncTokenShow" aria-label="동기화 토큰 보기/숨기기" title="토큰 보기/숨기기">👁</button>
+                  </span>
+                </label>
+                <label class="switch-row"><input type="checkbox" id="setSyncOn" checked><span>실시간 자동 동기화 (출석·회비는 즉시 전송 · 60초마다 자동 최신화)</span></label>
+              </div>
+              <div class="sync-actions">
+                <button type="button" class="btn gold" id="btnSyncTest">🔌 연결 테스트</button>
+                <button type="button" class="btn ghost" id="btnSyncPull">⬇️ 시트에서 불러오기 (최신화)</button>
+                <button type="button" class="btn ghost" id="btnSyncPush">⬆️ 지금 시트로 전체 보내기</button>
+              </div>
+              <div class="sync-status" id="syncStatus">로컬 모드 — 웹 앱 URL과 동기화 토큰을 넣으면 구글 시트 실시간 연동이 켜집니다.</div>
+            </div>
+
             <div class="set-card">
               <h4>🔐 관리 PIN</h4>
               <p class="small" id="pinHint"></p>
@@ -790,7 +858,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
   /* =====================================================================
      0. 상수 · 유틸
      ===================================================================== */
-  const APP_VERSION = '1.1';
+  const APP_VERSION = '2.0';
   const STORAGE_KEY = 'jewang_attendance_kiosk_v1';
   const FACE_SOURCES = [
     { lib: 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.min.js',
@@ -804,6 +872,532 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
   const METHOD_LABEL = { face: '얼굴', code: '4자리', manual: '수동' };
   const PAY_METHODS = ['현금', '계좌이체', '카드', '기타'];
   const WEEK_KR = ['일', '월', '화', '수', '목', '금', '토'];
+
+  /* =====================================================================
+     0-B. 다국어 (v2.0 — 외국인 수련생용 출석 화면 5개국어)
+       한국어 KO · English EN · ไทย TH · 繁體中文 ZH · 日本語 JA
+       ※ 관장님 관리 화면은 한국어만 사용합니다. (출석 화면만 번역)
+     ===================================================================== */
+  const LANGS = ['ko', 'en', 'th', 'zh', 'ja'];
+  const LANG_KEY = 'jewang_attendance_kiosk_lang';
+  const LANG_HTML = { ko: 'ko', en: 'en', th: 'th', zh: 'zh-TW', ja: 'ja' };
+  const LANG_SPEECH = { ko: 'ko-KR', en: 'en-US', th: 'th-TH', zh: 'zh-TW', ja: 'ja-JP' };
+  const WEEK_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const MON_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const WEEK_TH = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+  const MON_TH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  const WEEK_ZH = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+  const WEEK_JA = ['日', '月', '火', '水', '木', '金', '土'];
+  let uiLang = 'ko';
+
+  const I18N = {
+    ko: {
+      tab_face: '📷 얼굴 인식 출석',
+      tab_code: '🔢 4자리 번호 출석',
+      code_title: '휴대폰 뒷자리 4자리를 눌러 주세요',
+      key_del: '지우기',
+      key_ok: '출석',
+      code_need4: '4자리를 모두 눌러 주세요',
+      code_unknown: '등록되지 않은 번호예요. 다시 확인해 주세요.',
+      cam_placeholder: '카메라 화면',
+      status_cam_ready: '카메라 준비',
+      status_cam_preparing: '카메라 준비 중...',
+      status_face_preparing: '얼굴 인식 준비 중...',
+      status_model_loading: '모델 불러오는 중...',
+      status_face_align: '얼굴을 타원 안에 맞춰주세요',
+      status_no_match: '등록된 얼굴과 달라요 · 4자리 번호를 눌러주세요',
+      status_no_faces: '등록된 얼굴이 없습니다 → 4자리 번호를 눌러주세요',
+      status_done: '{name}님은 이미 출석했어요 ({time})',
+      status_unavailable: '얼굴 인식 사용 불가',
+      btn_retry: '🔄 다시 시도',
+      btn_to_code: '🔢 4자리 번호로 출석하기',
+      face_foot: '얼굴이 잘 안 되면 <b>🔢 4자리 번호 출석</b>을 눌러 주세요.',
+      'fb_file': '파일로 열어서 카메라를 쓸 수 없어요 · 4자리 번호로 출석됩니다 (얼굴 인식은 https 주소에서)',
+      'fb_insecure': '이 주소(http)에서는 카메라를 쓸 수 없어요. 4자리 번호로 출석됩니다. (https 주소에서 얼굴 인식이 켜져요)',
+      'fb_nocamapi': '이 브라우저에서는 카메라를 쓸 수 없어요. 4자리 번호로 출석됩니다.',
+      'fb_no-faces': '아직 등록된 얼굴이 없어요. 4자리 번호로 출석됩니다. (관장님 관리 → 수련생 → 📷 얼굴 등록)',
+      'fb_camera-denied': '카메라 권한이 허용되지 않아 4자리 번호 출석으로 바꿨어요.',
+      'fb_camera-notfound': '카메라를 찾을 수 없어 4자리 번호 출석으로 바꿨어요.',
+      'fb_camera-busy': '카메라를 켤 수 없어 4자리 번호 출석으로 바꿨어요.',
+      'fb_camera-error': '카메라를 켜지 못해 4자리 번호 출석으로 바꿨어요.',
+      'fb_lib-fail': '얼굴 인식 프로그램을 불러오지 못해 4자리 번호 출석으로 바꿨어요. (인터넷 연결을 확인해 주세요)',
+      'fb_model-fail': '얼굴 인식 모델을 불러오지 못해 4자리 번호 출석으로 바꿨어요. (인터넷 연결을 확인해 주세요)',
+      'fb_generic': '얼굴 인식을 쓸 수 없어 4자리 번호 출석으로 바꿨어요.',
+      'fd_file_title': '지금은 파일로 열려 있어요',
+      'fd_file_msg': '안드로이드 Chrome은 내 저장소에서 연 파일(파일 주소)의 카메라를 막아 두었어요. 4자리 번호 출석은 지금 바로 됩니다.<br>얼굴 인식을 쓰려면 이 파일을 <b>https:// 주소</b>로 올려서 여세요. (README_설치안내.md 참고)',
+      'fd_insecure_title': 'http 주소에서는 카메라를 쓸 수 없어요',
+      'fd_insecure_msg': '카메라는 https:// 주소에서만 켜집니다. 지금은 4자리 번호로 출석해 주세요.',
+      'fd_nocamapi_title': '이 브라우저에서는 카메라를 못 써요',
+      'fd_nocamapi_msg': 'Chrome 최신 버전에서 다시 열어 주세요. 지금은 4자리 번호로 출석해 주세요.',
+      'fd_no-faces_title': '등록된 얼굴이 없습니다',
+      'fd_no-faces_msg': '관장님 관리 → 수련생 → 📷 얼굴 등록을 하면 얼굴 인식 출석이 켜져요.<br>지금은 <b>4자리 번호</b>를 눌러 출석해 주세요.',
+      'fd_camera-denied_title': '카메라 권한이 필요해요',
+      'fd_camera-denied_msg': 'Chrome 주소창 왼쪽 자물쇠(또는 ⓘ) → 권한 → <b>카메라 허용</b>으로 바꾼 뒤 <b>다시 시도</b>를 눌러 주세요.<br>지금은 4자리 번호로 출석해 주세요.',
+      'fd_camera-notfound_title': '카메라를 찾을 수 없어요',
+      'fd_camera-notfound_msg': '이 기기에 앞쪽 카메라가 없거나 카메라가 꺼져 있어요. 지금은 4자리 번호로 출석해 주세요.',
+      'fd_camera-busy_title': '카메라가 다른 앱에서 쓰이고 있어요',
+      'fd_camera-busy_msg': '다른 앱(카메라·영상통화 등)을 닫고 <b>다시 시도</b>를 눌러 주세요. 지금은 4자리 번호로 출석해 주세요.',
+      'fd_camera-error_title': '카메라를 켜지 못했어요',
+      'fd_camera-error_msg': '잠시 후 <b>다시 시도</b>를 눌러 주세요. 지금은 4자리 번호로 출석해 주세요.',
+      'fd_lib-fail_title': '얼굴 인식 프로그램을 불러오지 못했어요',
+      'fd_lib-fail_msg': '인터넷 연결을 확인하고 <b>다시 시도</b>를 눌러 주세요. (처음 한 번만 내려받으면 됩니다)<br>지금은 4자리 번호로 출석해 주세요.',
+      'fd_model-fail_title': '얼굴 인식 모델을 불러오지 못했어요',
+      'fd_model-fail_msg': '인터넷 연결을 확인하고 <b>다시 시도</b>를 눌러 주세요.<br>지금은 4자리 번호로 출석해 주세요.',
+      chk_done: '출석 완료',
+      chk_done_extra: '추가 출석 완료',
+      chk_month: '이번 달',
+      chk_total: '전체 출석',
+      chk_until_expiry: '만료까지',
+      chk_until_pay: '납부까지',
+      chk_expired: '만료 지남',
+      chk_pay_overdue: '납부 지남',
+      badge_check_fee: '⚠ 회비 납부 확인이 필요합니다',
+      badge_expire_today: '⚠ 오늘 회원권이 만료돼요 ({date})',
+      badge_expire_soon: '⚠ 회원권 만료까지 D-{n} ({date}까지)',
+      badge_pay_today: '⚠ 오늘이 회비 납부일이에요 ({date})',
+      badge_pay_soon: '⚠ 회비 납부일까지 D-{n} ({date}까지)',
+      badge_cooldown: '⏱ {n}분 안에 다시 찍으면 출석이 두 번 기록되지 않아요',
+      fee_note_next: '다음 회비 납부일 {next}',
+      fee_note_expiry: '회원권 만료일 {expiry}',
+      res_method_face: '📷 얼굴 인식 출석',
+      res_method_code: '🔢 4자리 번호 출석',
+      res_method_manual: '✍️ 수동 출석',
+      res_hint: '화면을 누르면 닫힙니다 · 잠시 뒤 자동으로 닫혀요',
+      notice_kicker: '이미 출석 완료',
+      notice_time: '{time} 출석',
+      notice_method: '오늘 {n}회 출석 · 마지막 {time}',
+      extra_title: '오늘 이미 출석했어요',
+      extra_sub: '오늘 이미 {n}번 출석했어요. ({times}) 한 번 더 기록할까요?',
+      extra_cancel: '취소',
+      extra_ok: '추가로 기록',
+      extra_memo: '추가 출석',
+      picker_title: '같은 번호를 쓰는 회원이 여러 명이에요',
+      picker_sub: '뒷자리 {code}를 쓰는 회원이 {n}명이에요. 출석할 이름을 눌러 주세요.',
+      picker_cancel: '취소',
+      picker_line_sub: '뒷자리 {code}',
+      tts: '{name}님, 출석 완료되었습니다!',
+      lang_aria: '언어 선택'
+    },
+    en: {
+      tab_face: '📷 Face Check-In',
+      tab_code: '🔢 4-Digit Check-In',
+      code_title: 'Tap the last 4 digits of your phone number',
+      key_del: 'Delete',
+      key_ok: 'Check In',
+      code_need4: 'Please enter all 4 digits',
+      code_unknown: 'This number is not registered. Please check again.',
+      cam_placeholder: 'Camera',
+      status_cam_ready: 'Preparing camera',
+      status_cam_preparing: 'Preparing camera...',
+      status_face_preparing: 'Preparing face recognition...',
+      status_model_loading: 'Loading model...',
+      status_face_align: 'Align your face inside the oval',
+      status_no_match: 'Not recognized · Please use the 4-digit number',
+      status_no_faces: 'No faces registered → please use the 4-digit number',
+      status_done: '{name}, you already checked in ({time})',
+      status_unavailable: 'Face recognition unavailable',
+      btn_retry: '🔄 Try Again',
+      btn_to_code: '🔢 Check in with 4-digit number',
+      face_foot: 'If face recognition doesn\'t work, tap <b>🔢 4-Digit Check-In</b>.',
+      'fb_file': 'Opened as a file, so the camera is unavailable · Use the 4-digit number (face recognition needs an https address)',
+      'fb_insecure': 'The camera can\'t be used on this (http) address. Use the 4-digit number. (Face recognition works on https.)',
+      'fb_nocamapi': 'This browser can\'t use the camera. Use the 4-digit number.',
+      'fb_no-faces': 'No faces registered yet. Use the 4-digit number. (Owner → Members → 📷 Register face)',
+      'fb_camera-denied': 'Camera permission was not granted, so switched to 4-digit check-in.',
+      'fb_camera-notfound': 'No camera found, so switched to 4-digit check-in.',
+      'fb_camera-busy': 'The camera could not be started, so switched to 4-digit check-in.',
+      'fb_camera-error': 'Could not start the camera, so switched to 4-digit check-in.',
+      'fb_lib-fail': 'Could not load face recognition, so switched to 4-digit check-in. (Check your internet connection)',
+      'fb_model-fail': 'Could not load the face model, so switched to 4-digit check-in. (Check your internet connection)',
+      'fb_generic': 'Face recognition is unavailable, so switched to 4-digit check-in.',
+      'fd_file_title': 'Opened as a file',
+      'fd_file_msg': 'Android Chrome blocks the camera for files opened from storage. 4-digit check-in works right now.<br>To use face recognition, open this page from its <b>https:// address</b>. (See README)',
+      'fd_insecure_title': 'Camera needs an https address',
+      'fd_insecure_msg': 'The camera only works on https:// addresses. Please use the 4-digit number for now.',
+      'fd_nocamapi_title': 'This browser can\'t use the camera',
+      'fd_nocamapi_msg': 'Please open it in the latest Chrome. For now, use the 4-digit number.',
+      'fd_no-faces_title': 'No faces registered',
+      'fd_no-faces_msg': 'Once faces are registered (Owner → Members → 📷 Register face), face check-in turns on.<br>For now, tap the <b>4-digit number</b> to check in.',
+      'fd_camera-denied_title': 'Camera permission needed',
+      'fd_camera-denied_msg': 'In Chrome, tap the lock (or ⓘ) left of the address → Permissions → <b>Allow camera</b>, then tap <b>Try Again</b>.<br>For now, use the 4-digit number.',
+      'fd_camera-notfound_title': 'No camera found',
+      'fd_camera-notfound_msg': 'This device has no front camera, or the camera is turned off. For now, use the 4-digit number.',
+      'fd_camera-busy_title': 'The camera is used by another app',
+      'fd_camera-busy_msg': 'Close other apps (camera, video call, etc.) and tap <b>Try Again</b>. For now, use the 4-digit number.',
+      'fd_camera-error_title': 'Could not start the camera',
+      'fd_camera-error_msg': 'Tap <b>Try Again</b> in a moment. For now, use the 4-digit number.',
+      'fd_lib-fail_title': 'Could not load face recognition',
+      'fd_lib-fail_msg': 'Check your internet connection and tap <b>Try Again</b>. (It downloads only once.)<br>For now, use the 4-digit number.',
+      'fd_model-fail_title': 'Could not load the face model',
+      'fd_model-fail_msg': 'Check your internet connection and tap <b>Try Again</b>.<br>For now, use the 4-digit number.',
+      chk_done: 'Checked In!',
+      chk_done_extra: 'Extra Check-In!',
+      chk_month: 'This month',
+      chk_total: 'Total',
+      chk_until_expiry: 'Until expiry',
+      chk_until_pay: 'Until due',
+      chk_expired: 'Expired',
+      chk_pay_overdue: 'Payment overdue',
+      badge_check_fee: '⚠ Please check your membership fee',
+      badge_expire_today: '⚠ Your membership expires today ({date})',
+      badge_expire_soon: '⚠ Membership expires in {n} day(s) ({date})',
+      badge_pay_today: '⚠ Your fee is due today ({date})',
+      badge_pay_soon: '⚠ Fee due in {n} day(s) ({date})',
+      badge_cooldown: '⏱ Check-ins within {n} minutes are only recorded once',
+      fee_note_next: 'Next fee due {next}',
+      fee_note_expiry: 'Membership expires {expiry}',
+      res_method_face: '📷 Face recognition',
+      res_method_code: '🔢 4-digit number',
+      res_method_manual: '✍️ Manual',
+      res_hint: 'Tap the screen to close · closes automatically',
+      notice_kicker: 'Already checked in',
+      notice_time: 'Checked in at {time}',
+      notice_method: 'Today: {n} check-in(s) · Last {time}',
+      extra_title: 'Already checked in today',
+      extra_sub: 'You already checked in {n} time(s) today. ({times}) Record one more?',
+      extra_cancel: 'Cancel',
+      extra_ok: 'Record again',
+      extra_memo: 'Extra check-in',
+      picker_title: 'Several members share this number',
+      picker_sub: '{n} members use the last 4 digits {code}. Tap your name to check in.',
+      picker_cancel: 'Cancel',
+      picker_line_sub: 'No. {code}',
+      tts: 'Welcome, {name}! Checked in.',
+      lang_aria: 'Language'
+    },
+    th: {
+      tab_face: '📷 สแกนใบหน้าเช็กอิน',
+      tab_code: '🔢 เช็กอินด้วยเลข 4 หลัก',
+      code_title: 'กดเลข 4 หลักท้ายของเบอร์โทรศัพท์',
+      key_del: 'ลบ',
+      key_ok: 'เช็กอิน',
+      code_need4: 'กรุณากดให้ครบ 4 หลัก',
+      code_unknown: 'ไม่พบเลขนี้ในระบบ กรุณาตรวจสอบอีกครั้ง',
+      cam_placeholder: 'กล้อง',
+      status_cam_ready: 'กำลังเตรียมกล้อง',
+      status_cam_preparing: 'กำลังเตรียมกล้อง...',
+      status_face_preparing: 'กำลังเตรียมระบบจดจำใบหน้า...',
+      status_model_loading: 'กำลังโหลดโมเดล...',
+      status_face_align: 'จัดใบหน้าให้อยู่ในวงรี',
+      status_no_match: 'ใบหน้าไม่ตรงกับที่ลงทะเบียน · กรุณากดเลข 4 หลัก',
+      status_no_faces: 'ยังไม่มีใบหน้าที่ลงทะเบียน → กรุณากดเลข 4 หลัก',
+      status_done: '{name} เช็กอินแล้ว ({time})',
+      status_unavailable: 'ไม่สามารถใช้การจดจำใบหน้าได้',
+      btn_retry: '🔄 ลองอีกครั้ง',
+      btn_to_code: '🔢 เช็กอินด้วยเลข 4 หลัก',
+      face_foot: 'ถ้าสแกนใบหน้าไม่สะดวก กด <b>🔢 เช็กอินด้วยเลข 4 หลัก</b>',
+      'fb_file': 'เปิดเป็นไฟล์จึงใช้กล้องไม่ได้ · ใช้เลข 4 หลักเช็กอินได้ (การสแกนใบหน้าต้องเปิดผ่าน https)',
+      'fb_insecure': 'ที่อยู่ http นี้ใช้กล้องไม่ได้ ใช้เลข 4 หลักเช็กอินได้ (การสแกนใบหน้าใช้ได้ที่ https)',
+      'fb_nocamapi': 'เบราว์เซอร์นี้ใช้กล้องไม่ได้ ใช้เลข 4 หลักเช็กอินได้',
+      'fb_no-faces': 'ยังไม่มีใบหน้าที่ลงทะเบียน ใช้เลข 4 หลักเช็กอินได้ (เจ้าของ → สมาชิก → 📷 ลงทะเบียนใบหน้า)',
+      'fb_camera-denied': 'ไม่ได้รับอนุญาตให้ใช้กล้อง จึงสลับเป็นเช็กอินด้วยเลข 4 หลัก',
+      'fb_camera-notfound': 'ไม่พบกล้อง จึงสลับเป็นเช็กอินด้วยเลข 4 หลัก',
+      'fb_camera-busy': 'เปิดกล้องไม่ได้ จึงสลับเป็นเช็กอินด้วยเลข 4 หลัก',
+      'fb_camera-error': 'เปิดกล้องไม่สำเร็จ จึงสลับเป็นเช็กอินด้วยเลข 4 หลัก',
+      'fb_lib-fail': 'โหลดโปรแกรมจดจำใบหน้าไม่ได้ จึงสลับเป็นเช็กอินด้วยเลข 4 หลัก (กรุณาตรวจสอบอินเทอร์เน็ต)',
+      'fb_model-fail': 'โหลดโมเดลจดจำใบหน้าไม่ได้ จึงสลับเป็นเช็กอินด้วยเลข 4 หลัก (กรุณาตรวจสอบอินเทอร์เน็ต)',
+      'fb_generic': 'ใช้การจดจำใบหน้าไม่ได้ จึงสลับเป็นเช็กอินด้วยเลข 4 หลัก',
+      'fd_file_title': 'ขณะนี้เปิดเป็นไฟล์',
+      'fd_file_msg': 'Chrome บน Android ไม่อนุญาตให้ใช้กล้องกับไฟล์ที่เปิดจากที่เก็บข้อมูล ตอนนี้เช็กอินด้วยเลข 4 หลักได้ทันที<br>ถ้าต้องการสแกนใบหน้า ให้เปิดไฟล์นี้ผ่าน <b>ที่อยู่ https://</b> (ดู README)',
+      'fd_insecure_title': 'ที่อยู่ http ใช้กล้องไม่ได้',
+      'fd_insecure_msg': 'กล้องใช้ได้เฉพาะที่อยู่ https:// เท่านั้น ตอนนี้กรุณาเช็กอินด้วยเลข 4 หลัก',
+      'fd_nocamapi_title': 'เบราว์เซอร์นี้ใช้กล้องไม่ได้',
+      'fd_nocamapi_msg': 'กรุณาเปิดด้วย Chrome เวอร์ชันล่าสุด ตอนนี้กรุณาเช็กอินด้วยเลข 4 หลัก',
+      'fd_no-faces_title': 'ยังไม่มีใบหน้าที่ลงทะเบียน',
+      'fd_no-faces_msg': 'เมื่อลงทะเบียนใบหน้าแล้ว (เจ้าของ → สมาชิก → 📷 ลงทะเบียนใบหน้า) การสแกนใบหน้าจะเปิดใช้ได้<br>ตอนนี้กรุณากด <b>เลข 4 หลัก</b> เพื่อเช็กอิน',
+      'fd_camera-denied_title': 'ต้องอนุญาตให้ใช้กล้อง',
+      'fd_camera-denied_msg': 'แตะรูปกุญแจ (หรือ ⓘ) ด้านซ้ายของแถบที่อยู่ Chrome → สิทธิ์ → <b>อนุญาตกล้อง</b> แล้วกด <b>ลองอีกครั้ง</b><br>ตอนนี้กรุณาเช็กอินด้วยเลข 4 หลัก',
+      'fd_camera-notfound_title': 'ไม่พบกล้อง',
+      'fd_camera-notfound_msg': 'อุปกรณ์นี้ไม่มีกล้องหน้า หรือกล้องถูกปิดอยู่ ตอนนี้กรุณาเช็กอินด้วยเลข 4 หลัก',
+      'fd_camera-busy_title': 'กล้องกำลังถูกใช้โดยแอปอื่น',
+      'fd_camera-busy_msg': 'ปิดแอปอื่น (กล้อง วิดีโอคอล ฯลฯ) แล้วกด <b>ลองอีกครั้ง</b> ตอนนี้กรุณาเช็กอินด้วยเลข 4 หลัก',
+      'fd_camera-error_title': 'เปิดกล้องไม่สำเร็จ',
+      'fd_camera-error_msg': 'รอสักครู่แล้วกด <b>ลองอีกครั้ง</b> ตอนนี้กรุณาเช็กอินด้วยเลข 4 หลัก',
+      'fd_lib-fail_title': 'โหลดโปรแกรมจดจำใบหน้าไม่ได้',
+      'fd_lib-fail_msg': 'ตรวจสอบอินเทอร์เน็ตแล้วกด <b>ลองอีกครั้ง</b> (ดาวน์โหลดครั้งแรกครั้งเดียว)<br>ตอนนี้กรุณาเช็กอินด้วยเลข 4 หลัก',
+      'fd_model-fail_title': 'โหลดโมเดลจดจำใบหน้าไม่ได้',
+      'fd_model-fail_msg': 'ตรวจสอบอินเทอร์เน็ตแล้วกด <b>ลองอีกครั้ง</b><br>ตอนนี้กรุณาเช็กอินด้วยเลข 4 หลัก',
+      chk_done: 'เช็กอินสำเร็จ',
+      chk_done_extra: 'เช็กอินเพิ่มเติมสำเร็จ',
+      chk_month: 'เดือนนี้',
+      chk_total: 'ทั้งหมด',
+      chk_until_expiry: 'ถึงวันหมดอายุ',
+      chk_until_pay: 'ถึงวันชำระ',
+      chk_expired: 'หมดอายุแล้ว',
+      chk_pay_overdue: 'เลยกำหนดชำระ',
+      badge_check_fee: '⚠ กรุณาตรวจสอบค่าสมาชิก',
+      badge_expire_today: '⚠ สมาชิกของคุณหมดอายุวันนี้ ({date})',
+      badge_expire_soon: '⚠ สมาชิกหมดอายุในอีก {n} วัน ({date})',
+      badge_pay_today: '⚠ วันนี้เป็นวันชำระค่าสมาชิก ({date})',
+      badge_pay_soon: '⚠ ครบกำหนดชำระค่าสมาชิกในอีก {n} วัน ({date})',
+      badge_cooldown: '⏱ เช็กอินซ้ำภายใน {n} นาทีจะบันทึกเพียงครั้งเดียว',
+      fee_note_next: 'วันชำระค่าสมาชิกครั้งถัดไป {next}',
+      fee_note_expiry: 'วันหมดอายุสมาชิก {expiry}',
+      res_method_face: '📷 สแกนใบหน้า',
+      res_method_code: '🔢 เลข 4 หลัก',
+      res_method_manual: '✍️ บันทึกเอง',
+      res_hint: 'แตะหน้าจอเพื่อปิด · ระบบจะปิดอัตโนมัติในอีกสักครู่',
+      notice_kicker: 'เช็กอินแล้ว',
+      notice_time: 'เช็กอินเมื่อ {time}',
+      notice_method: 'วันนี้ {n} ครั้ง · ล่าสุด {time}',
+      extra_title: 'วันนี้เช็กอินแล้ว',
+      extra_sub: 'วันนี้เช็กอินแล้ว {n} ครั้ง ({times}) ต้องการบันทึกอีกครั้งไหม?',
+      extra_cancel: 'ยกเลิก',
+      extra_ok: 'บันทึกเพิ่ม',
+      extra_memo: 'เช็กอินเพิ่มเติม',
+      picker_title: 'มีสมาชิกหลายคนใช้เลขนี้',
+      picker_sub: 'มีสมาชิก {n} คนที่ใช้เลขท้าย {code} กรุณาแตะชื่อของคุณเพื่อเช็กอิน',
+      picker_cancel: 'ยกเลิก',
+      picker_line_sub: 'เลขท้าย {code}',
+      tts: 'ยินดีต้อนรับ {name} เช็กอินแล้ว',
+      lang_aria: 'เลือกภาษา'
+    },
+    zh: {
+      tab_face: '📷 人臉辨識簽到',
+      tab_code: '🔢 4位數號碼簽到',
+      code_title: '請按手機號碼後4碼',
+      key_del: '刪除',
+      key_ok: '簽到',
+      code_need4: '請輸入完整的4位數字',
+      code_unknown: '查無此號碼，請再確認一次。',
+      cam_placeholder: '攝影機畫面',
+      status_cam_ready: '正在準備相機',
+      status_cam_preparing: '正在準備相機...',
+      status_face_preparing: '正在準備人臉辨識...',
+      status_model_loading: '正在載入模型...',
+      status_face_align: '請將臉對準橢圓框內',
+      status_no_match: '與已登錄的人臉不符 · 請改用4位數號碼',
+      status_no_faces: '尚未登錄人臉 → 請改用4位數號碼',
+      status_done: '{name}，您已簽到過了 ({time})',
+      status_unavailable: '無法使用人臉辨識',
+      btn_retry: '🔄 重試',
+      btn_to_code: '🔢 改用4位數號碼簽到',
+      face_foot: '人臉辨識不順利時，請按 <b>🔢 4位數號碼簽到</b>。',
+      'fb_file': '目前以檔案開啟，無法使用相機 · 請用4位數號碼簽到（人臉辨識需使用 https 網址）',
+      'fb_insecure': '此 http 網址無法使用相機。請用4位數號碼簽到。（人臉辨識需 https 網址）',
+      'fb_nocamapi': '此瀏覽器無法使用相機。請用4位數號碼簽到。',
+      'fb_no-faces': '尚未登錄人臉。請用4位數號碼簽到。（館長管理 → 學員 → 📷 登錄人臉）',
+      'fb_camera-denied': '未允許相機權限，已改用4位數號碼簽到。',
+      'fb_camera-notfound': '找不到相機，已改用4位數號碼簽到。',
+      'fb_camera-busy': '無法啟動相機，已改用4位數號碼簽到。',
+      'fb_camera-error': '無法開啟相機，已改用4位數號碼簽到。',
+      'fb_lib-fail': '無法載入人臉辨識程式，已改用4位數號碼簽到。（請檢查網路連線）',
+      'fb_model-fail': '無法載入人臉辨識模型，已改用4位數號碼簽到。（請檢查網路連線）',
+      'fb_generic': '無法使用人臉辨識，已改用4位數號碼簽到。',
+      'fd_file_title': '目前以檔案開啟',
+      'fd_file_msg': 'Android Chrome 不允許從儲存空間開啟的檔案使用相機。4位數號碼簽到現在即可使用。<br>若要使用人臉辨識，請透過 <b>https:// 網址</b>開啟本頁面。（請參考 README）',
+      'fd_insecure_title': 'http 網址無法使用相機',
+      'fd_insecure_msg': '相機只能在 https:// 網址使用。現在請用4位數號碼簽到。',
+      'fd_nocamapi_title': '此瀏覽器無法使用相機',
+      'fd_nocamapi_msg': '請用最新版 Chrome 重新開啟。現在請用4位數號碼簽到。',
+      'fd_no-faces_title': '尚未登錄人臉',
+      'fd_no-faces_msg': '完成人臉登錄後（館長管理 → 學員 → 📷 登錄人臉），人臉辨識簽到即可使用。<br>現在請按 <b>4位數號碼</b>簽到。',
+      'fd_camera-denied_title': '需要相機權限',
+      'fd_camera-denied_msg': '在 Chrome 網址列左側的鎖頭（或 ⓘ）→ 權限 → <b>允許相機</b>，然後按 <b>重試</b>。<br>現在請用4位數號碼簽到。',
+      'fd_camera-notfound_title': '找不到相機',
+      'fd_camera-notfound_msg': '此裝置沒有前置相機，或相機已關閉。現在請用4位數號碼簽到。',
+      'fd_camera-busy_title': '相機正被其他 App 使用',
+      'fd_camera-busy_msg': '請關閉其他 App（相機、視訊通話等）後按 <b>重試</b>。現在請用4位數號碼簽到。',
+      'fd_camera-error_title': '無法開啟相機',
+      'fd_camera-error_msg': '請稍後按 <b>重試</b>。現在請用4位數號碼簽到。',
+      'fd_lib-fail_title': '無法載入人臉辨識程式',
+      'fd_lib-fail_msg': '請檢查網路連線後按 <b>重試</b>。（只需首次下載一次）<br>現在請用4位數號碼簽到。',
+      'fd_model-fail_title': '無法載入人臉辨識模型',
+      'fd_model-fail_msg': '請檢查網路連線後按 <b>重試</b>。<br>現在請用4位數號碼簽到。',
+      chk_done: '簽到完成',
+      chk_done_extra: '已追加簽到',
+      chk_month: '本月',
+      chk_total: '總計',
+      chk_until_expiry: '距到期',
+      chk_until_pay: '距繳費日',
+      chk_expired: '已到期',
+      chk_pay_overdue: '已逾期',
+      badge_check_fee: '⚠ 請確認會員費繳納',
+      badge_expire_today: '⚠ 會員資格今日到期 ({date})',
+      badge_expire_soon: '⚠ 會員資格剩餘 {n} 天到期 ({date})',
+      badge_pay_today: '⚠ 今日是繳費日 ({date})',
+      badge_pay_soon: '⚠ 距繳費日還有 {n} 天 ({date})',
+      badge_cooldown: '⏱ {n} 分鐘內重複簽到只會記錄一次',
+      fee_note_next: '下次繳費日 {next}',
+      fee_note_expiry: '會員到期日 {expiry}',
+      res_method_face: '📷 人臉辨識',
+      res_method_code: '🔢 4位數號碼',
+      res_method_manual: '✍️ 手動',
+      res_hint: '點擊畫面即可關閉 · 稍後會自動關閉',
+      notice_kicker: '已簽到',
+      notice_time: '{time} 已簽到',
+      notice_method: '今日 {n} 次簽到 · 最後 {time}',
+      extra_title: '今天已簽到',
+      extra_sub: '今天已簽到 {n} 次。（{times}）要再記錄一次嗎？',
+      extra_cancel: '取消',
+      extra_ok: '再記錄一次',
+      extra_memo: '追加簽到',
+      picker_title: '有多位學員使用同一個號碼',
+      picker_sub: '有 {n} 位學員使用後4碼 {code}。請點選你的名字簽到。',
+      picker_cancel: '取消',
+      picker_line_sub: '後4碼 {code}',
+      tts: '{name}，已完成簽到！',
+      lang_aria: '選擇語言'
+    },
+    ja: {
+      tab_face: '📷 顔認証でチェックイン',
+      tab_code: '🔢 4桁番号でチェックイン',
+      code_title: '携帯電話の下4桁を押してください',
+      key_del: '削除',
+      key_ok: 'チェックイン',
+      code_need4: '4桁すべてを入力してください',
+      code_unknown: '登録されていない番号です。もう一度確認してください。',
+      cam_placeholder: 'カメラ画面',
+      status_cam_ready: 'カメラを準備中',
+      status_cam_preparing: 'カメラを準備中...',
+      status_face_preparing: '顔認証を準備中...',
+      status_model_loading: 'モデルを読み込み中...',
+      status_face_align: '楕円の中に顔を合わせてください',
+      status_no_match: '登録された顔と一致しません · 4桁番号をお使いください',
+      status_no_faces: '登録された顔がありません → 4桁番号をお使いください',
+      status_done: '{name}さんはすでにチェックイン済みです ({time})',
+      status_unavailable: '顔認証は利用できません',
+      btn_retry: '🔄 再試行',
+      btn_to_code: '🔢 4桁番号でチェックイン',
+      face_foot: '顔認証がうまくいかないときは <b>🔢 4桁番号でチェックイン</b> を押してください。',
+      'fb_file': 'ファイルとして開いているためカメラは使えません · 4桁番号でチェックインできます（顔認証は https アドレスで）',
+      'fb_insecure': 'この http アドレスではカメラを使えません。4桁番号でチェックインしてください。（顔認証は https で有効）',
+      'fb_nocamapi': 'このブラウザではカメラを使えません。4桁番号でチェックインしてください。',
+      'fb_no-faces': '登録された顔がまだありません。4桁番号でチェックインしてください。（館長管理 → 会員 → 📷 顔登録）',
+      'fb_camera-denied': 'カメラの許可がなかったため、4桁番号チェックインに切り替えました。',
+      'fb_camera-notfound': 'カメラが見つからないため、4桁番号チェックインに切り替えました。',
+      'fb_camera-busy': 'カメラを起動できないため、4桁番号チェックインに切り替えました。',
+      'fb_camera-error': 'カメラを起動できなかったため、4桁番号チェックインに切り替えました。',
+      'fb_lib-fail': '顔認証プログラムを読み込めなかったため、4桁番号チェックインに切り替えました。（インターネット接続を確認してください）',
+      'fb_model-fail': '顔認証モデルを読み込めなかったため、4桁番号チェックインに切り替えました。（インターネット接続を確認してください）',
+      'fb_generic': '顔認証を使えないため、4桁番号チェックインに切り替えました。',
+      'fd_file_title': 'ファイルとして開いています',
+      'fd_file_msg': 'Android Chrome は端末の保存領域から開いたファイルのカメラをブロックします。4桁番号チェックインはすぐに使えます。<br>顔認証を使うには、このファイルを <b>https:// アドレス</b>で開いてください。（README 参照）',
+      'fd_insecure_title': 'http アドレスではカメラを使えません',
+      'fd_insecure_msg': 'カメラは https:// アドレスでのみ有効です。今は4桁番号でチェックインしてください。',
+      'fd_nocamapi_title': 'このブラウザではカメラを使えません',
+      'fd_nocamapi_msg': '最新の Chrome で開き直してください。今は4桁番号でチェックインしてください。',
+      'fd_no-faces_title': '登録された顔がありません',
+      'fd_no-faces_msg': '館長管理 → 会員 → 📷 顔登録 をすると顔認証チェックインが有効になります。<br>今は <b>4桁番号</b>を押してチェックインしてください。',
+      'fd_camera-denied_title': 'カメラの許可が必要です',
+      'fd_camera-denied_msg': 'Chrome のアドレスバー左の鍵（または ⓘ）→ 権限 → <b>カメラを許可</b> にしてから <b>再試行</b> を押してください。<br>今は4桁番号でチェックインしてください。',
+      'fd_camera-notfound_title': 'カメラが見つかりません',
+      'fd_camera-notfound_msg': 'この端末にはフロントカメラがないか、カメラがオフです。今は4桁番号でチェックインしてください。',
+      'fd_camera-busy_title': 'カメラが他のアプリで使われています',
+      'fd_camera-busy_msg': '他のアプリ（カメラ・ビデオ通話など）を閉じて <b>再試行</b> を押してください。今は4桁番号でチェックインしてください。',
+      'fd_camera-error_title': 'カメラを起動できませんでした',
+      'fd_camera-error_msg': 'しばらくしてから <b>再試行</b> を押してください。今は4桁番号でチェックインしてください。',
+      'fd_lib-fail_title': '顔認証プログラムを読み込めませんでした',
+      'fd_lib-fail_msg': 'インターネット接続を確認して <b>再試行</b> を押してください。（初回のみダウンロード）<br>今は4桁番号でチェックインしてください。',
+      'fd_model-fail_title': '顔認証モデルを読み込めませんでした',
+      'fd_model-fail_msg': 'インターネット接続を確認して <b>再試行</b> を押してください。<br>今は4桁番号でチェックインしてください。',
+      chk_done: 'チェックイン完了',
+      chk_done_extra: '追加チェックイン完了',
+      chk_month: '今月',
+      chk_total: '累計',
+      chk_until_expiry: '有効期限まで',
+      chk_until_pay: 'お支払いまで',
+      chk_expired: '期限切れ',
+      chk_pay_overdue: '支払期限超過',
+      badge_check_fee: '⚠ 会費の確認が必要です',
+      badge_expire_today: '⚠ 本日で有効期限が切れます ({date})',
+      badge_expire_soon: '⚠ 有効期限まで残り {n} 日 ({date})',
+      badge_pay_today: '⚠ 本日が会費のお支払い日です ({date})',
+      badge_pay_soon: '⚠ お支払いまで残り {n} 日 ({date})',
+      badge_cooldown: '⏱ {n} 分以内の再チェックインは1回だけ記録されます',
+      fee_note_next: '次回のお支払い日 {next}',
+      fee_note_expiry: '有効期限 {expiry}',
+      res_method_face: '📷 顔認証',
+      res_method_code: '🔢 4桁番号',
+      res_method_manual: '✍️ 手動',
+      res_hint: '画面をタップすると閉じます · しばらくすると自動で閉じます',
+      notice_kicker: 'チェックイン済み',
+      notice_time: '{time} チェックイン',
+      notice_method: '本日 {n} 回 · 最後 {time}',
+      extra_title: '今日はすでにチェックイン済みです',
+      extra_sub: '今日はすでに {n} 回チェックインしています。（{times}）もう一度記録しますか？',
+      extra_cancel: 'キャンセル',
+      extra_ok: '追加で記録',
+      extra_memo: '追加チェックイン',
+      picker_title: '同じ番号の会員が複数います',
+      picker_sub: '下4桁 {code} の会員が {n} 名います。チェックインする名前を押してください。',
+      picker_cancel: 'キャンセル',
+      picker_line_sub: '下4桁 {code}',
+      tts: '{name}さん、チェックイン完了です！',
+      lang_aria: '言語を選択'
+    }
+  };
+
+  /** 번역 문자열 얻기 — {name} 같은 자리는 vars 로 치환 */
+  function t(key, vars) {
+    const dict = I18N[uiLang] || I18N.ko;
+    let str = dict[key];
+    if (str == null) str = I18N.ko[key];
+    if (str == null) return key;
+    if (vars) {
+      for (const k in vars) {
+        if (Object.prototype.hasOwnProperty.call(vars, k)) str = str.split('{' + k + '}').join(String(vars[k]));
+      }
+    }
+    return str;
+  }
+
+  function loadLang() {
+    try {
+      const v = localStorage.getItem(LANG_KEY);
+      if (v && LANGS.indexOf(v) >= 0) uiLang = v;
+    } catch (e) {}
+  }
+  function fmtClockDate(d) {
+    const y = d.getFullYear(), m = d.getMonth(), day = d.getDate(), w = d.getDay();
+    if (uiLang === 'en') return WEEK_EN[w] + ', ' + MON_EN[m] + ' ' + day + ', ' + y;
+    if (uiLang === 'th') return day + ' ' + MON_TH[m] + ' ' + (y + 543) + ' (' + WEEK_TH[w] + ')';
+    if (uiLang === 'zh') return y + '年' + (m + 1) + '月' + day + '日 (' + WEEK_ZH[w] + ')';
+    if (uiLang === 'ja') return y + '年' + (m + 1) + '月' + day + '日 (' + WEEK_JA[w] + ')';
+    return y + '년 ' + (m + 1) + '월 ' + day + '일 (' + WEEK_KR[w] + ')';
+  }
+
+  /** 출석 화면의 고정 문구들을 현재 언어로 다시 그립니다. */
+  function applyLang() {
+    const L = I18N[uiLang] ? uiLang : 'ko';
+    document.documentElement.lang = LANG_HTML[L] || 'ko';
+    $$('#langBar .lang-pill').forEach(function (b) {
+      const on = b.dataset.lang === L;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    const set = function (sel, txt) { const el = $(sel); if (el) el.textContent = txt; };
+    set('#tabFace', t('tab_face'));
+    set('#tabCode', t('tab_code'));
+    set('#codeTitle', t('code_title'));
+    set('#keyDel', t('key_del'));
+    set('#keyOk', t('key_ok'));
+    set('#stagePlaceholderText', t('cam_placeholder'));
+    set('#btnFaceRetry', t('btn_retry'));
+    set('#btnFaceToCode', t('btn_to_code'));
+    const ff = $('#faceFoot'); if (ff) ff.innerHTML = t('face_foot');
+    set('#resultMonthLabel', t('chk_month'));
+    set('#resultTotalLabel', t('chk_total'));
+    set('#resultDaysLabel', t('chk_until_expiry'));
+    set('#resultHint', t('res_hint'));
+    set('#extraTitle', t('extra_title'));
+    set('#extraCancel', t('extra_cancel'));
+    set('#extraOk', t('extra_ok'));
+    set('#pickerTitle', t('picker_title'));
+    set('#pickerCancel', t('picker_cancel'));
+    const lb = $('#langBar'); if (lb) lb.setAttribute('aria-label', t('lang_aria'));
+    const ft = $('#faceStatusText');
+    if (ft) ft.textContent = face.statusKey ? t(face.statusKey, face.statusVars) : t('status_cam_ready');
+    if (face.failReason) setFacePanelMessage(face.failReason);
+    if (fallbackReason) showFallbackNote(fallbackReason);
+    tickClock();
+  }
+  function setLang(lang) {
+    if (LANGS.indexOf(lang) < 0) return;
+    uiLang = lang;
+    try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+    applyLang();
+  }
 
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.prototype.slice.call((root || document).querySelectorAll(sel));
@@ -1124,11 +1718,13 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     try {
       if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return;
       const name = cleanName(member.name);
-      const u = new SpeechSynthesisUtterance(name + '님, 출석 완료되었습니다!');
-      u.lang = 'ko-KR'; u.rate = 1; u.pitch = 1; u.volume = 1;
+      const lang = LANG_SPEECH[uiLang] || 'ko-KR';
+      const u = new SpeechSynthesisUtterance(t('tts', { name: name }));
+      u.lang = lang; u.rate = 1; u.pitch = 1; u.volume = 1;
       const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-      const ko = voices.filter(function (v) { return /^ko/i.test(v.lang || ''); })[0];
-      if (ko) u.voice = ko;
+      const prefix = lang.slice(0, 2).toLowerCase();
+      const match = voices.filter(function (v) { return String(v.lang || '').toLowerCase().indexOf(prefix) === 0; })[0];
+      if (match) u.voice = match;   // 그 언어 음성이 없으면 브라우저 기본 음성으로 조용히 처리됩니다
       window.speechSynthesis.cancel();
       window.speechSynthesis.speak(u);
     } catch (e) {}
@@ -1139,12 +1735,11 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
      ===================================================================== */
   function tickClock() {
     const now = new Date();
-    const t = hhmmss(now);
+    const ts = hhmmss(now);
     const ct = $('#clockTime');
-    if (ct && ct.textContent !== t) {
-      ct.textContent = t;
-      $('#clockDate').textContent = now.getFullYear() + '년 ' + (now.getMonth() + 1) + '월 ' + now.getDate() + '일 (' + WEEK_KR[now.getDay()] + ')';
-    }
+    if (ct) ct.textContent = ts;
+    const cd = $('#clockDate');
+    if (cd) { const ds = fmtClockDate(now); if (cd.textContent !== ds) cd.textContent = ds; }
   }
 
   /* =====================================================================
@@ -1170,19 +1765,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
   };
   let fallbackReason = null;
 
-  const FALLBACK_TEXT = {
-    file: '파일로 열어서 카메라를 쓸 수 없어요 · 4자리 번호로 출석됩니다 (얼굴 인식은 https 주소에서)',
-    insecure: '이 주소(http)에서는 카메라를 쓸 수 없어요. 4자리 번호로 출석됩니다. (https 주소에서 얼굴 인식이 켜져요)',
-    nocamapi: '이 브라우저에서는 카메라를 쓸 수 없어요. 4자리 번호로 출석됩니다.',
-    'no-faces': '아직 등록된 얼굴이 없어요. 4자리 번호로 출석됩니다. (관장님 관리 → 수련생 → 📷 얼굴 등록)',
-    'camera-denied': '카메라 권한이 허용되지 않아 4자리 번호 출석으로 바꿨어요.',
-    'camera-notfound': '카메라를 찾을 수 없어 4자리 번호 출석으로 바꿨어요.',
-    'camera-busy': '카메라를 켤 수 없어 4자리 번호 출석으로 바꿨어요.',
-    'camera-error': '카메라를 켜지 못해 4자리 번호 출석으로 바꿨어요.',
-    'lib-fail': '얼굴 인식 프로그램을 불러오지 못해 4자리 번호 출석으로 바꿨어요. (인터넷 연결을 확인해 주세요)',
-    'model-fail': '얼굴 인식 모델을 불러오지 못해 4자리 번호 출석으로 바꿨어요. (인터넷 연결을 확인해 주세요)',
-    generic: '얼굴 인식을 쓸 수 없어 4자리 번호 출석으로 바꿨어요.'
-  };
+  /* FALLBACK 안내 문구는 위 I18N 사전(fb_* 키)으로 이동했습니다. */
   const FACE_DETAIL = {
     file: { title: '지금은 파일로 열려 있어요', msg: '안드로이드 Chrome은 내 저장소에서 연 파일(파일 주소)의 카메라를 막아 두었어요. 4자리 번호 출석은 지금 바로 됩니다.<br>얼굴 인식을 쓰려면 이 파일을 <b>https:// 주소</b>로 올려서 여세요. (README_설치안내.md 참고)' },
     insecure: { title: 'http 주소에서는 카메라를 쓸 수 없어요', msg: '카메라는 https:// 주소에서만 켜집니다. 지금은 4자리 번호로 출석해 주세요.' },
@@ -1213,12 +1796,16 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       return m.biometricConsent && m.faceDescriptors && m.faceDescriptors.length > 0;
     }).length;
   }
-  function setFaceStatus(kind, text) {
+  function setFaceStatus(kind, text, key, vars) {
     face.statusKind = kind; face.statusText = text;
+    face.statusKey = key || null; face.statusVars = vars || null;
     const pill = $('#faceStatus');
     if (pill) pill.dataset.kind = kind;
-    const t = $('#faceStatusText');
-    if (t) t.textContent = text;
+    const el = $('#faceStatusText');
+    if (el) el.textContent = text;
+  }
+  function setFaceStatusKey(kind, key, vars) {
+    setFaceStatus(kind, t(key, vars), key, vars);
   }
   function setFaceDetected(on) {
     if (face.detected === on) return;
@@ -1234,9 +1821,8 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       $('#faceFoot').hidden = false;
       return;
     }
-    const d = FACE_DETAIL[reason];
     box.hidden = false;
-    box.innerHTML = '<div class="fm-title">' + esc(d.title) + '</div><div class="fm-text">' + d.msg + '</div>';
+    box.innerHTML = '<div class="fm-title">' + esc(t('fd_' + reason + '_title')) + '</div><div class="fm-text">' + t('fd_' + reason + '_msg') + '</div>';
     $('#btnFaceRetry').hidden = RETRYABLE.indexOf(reason) < 0;
     $('#btnFaceToCode').hidden = false;
     $('#faceFoot').hidden = true;
@@ -1245,10 +1831,8 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     opts = opts || {};
     face.failReason = reason;
     const kindMap = { 'no-faces': 'warn', file: 'warn', insecure: 'warn', nocamapi: 'warn' };
-    const title = (reason === 'no-faces')
-      ? '등록된 얼굴이 없습니다 → 4자리 번호를 눌러주세요'
-      : (FACE_DETAIL[reason] ? FACE_DETAIL[reason].title : '얼굴 인식 사용 불가');
-    setFaceStatus(kindMap[reason] || 'err', title);
+    const key = (reason === 'no-faces') ? 'status_no_faces' : ('fd_' + reason + '_title');
+    setFaceStatusKey(kindMap[reason] || 'err', (t(key) === key) ? 'status_unavailable' : key);
     setFacePanelMessage(reason);
     setFaceDetected(false);
     showFallbackNote(reason);
@@ -1257,7 +1841,8 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
   }
   function showFallbackNote(reason) {
     fallbackReason = reason;
-    $('#fallbackNoteText').textContent = FALLBACK_TEXT[reason] || FALLBACK_TEXT.generic;
+    const key = 'fb_' + reason;
+    $('#fallbackNoteText').textContent = (t(key) === key) ? t('fb_generic') : t(key);
     $('#fallbackNote').hidden = false;
   }
   function hideFallbackNote() { $('#fallbackNote').hidden = true; fallbackReason = null; }
@@ -1372,7 +1957,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     if (envErr) { showFaceFailure(envErr, { autoSwitch: autoFallback }); return; }
 
     setFacePanelMessage(null);
-    setFaceStatus('busy', '카메라 준비 중...');
+    setFaceStatusKey('busy', 'status_cam_preparing');
     $('#faceStage').classList.remove('has-video');
 
     let stream;
@@ -1392,7 +1977,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     $('#faceStage').classList.add('has-video');
 
     if (face.libState !== 'ready') {
-      setFaceStatus('busy', '얼굴 인식 준비 중...');
+      setFaceStatusKey('busy', 'status_face_preparing');
       try { await ensureFaceLib(); } catch (e) {
         if (gen !== face.generation) return;
         showFaceFailure('lib-fail', { autoSwitch: autoFallback }); return;
@@ -1400,7 +1985,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       if (gen !== face.generation) return;
     }
     if (face.modelsState !== 'ready') {
-      setFaceStatus('busy', '모델 불러오는 중...');
+      setFaceStatusKey('busy', 'status_model_loading');
       try { await ensureFaceModels(); } catch (e) {
         if (gen !== face.generation) return;
         showFaceFailure('model-fail', { autoSwitch: autoFallback }); return;
@@ -1410,7 +1995,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     if (!hasFaceMembers()) { showFaceFailure('no-faces', { autoSwitch: autoFallback }); return; }
 
     setFacePanelMessage(null);
-    setFaceStatus('ok', '얼굴을 타원 안에 맞춰주세요');
+    setFaceStatusKey('ok', 'status_face_align');
     face.loopOn = true;
     face.busy = false;
     scheduleFaceTick(gen, 0);
@@ -1458,14 +2043,14 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
 
     if (!det || !det.descriptor) {
       setFaceDetected(false);
-      if (Date.now() > face.keepDoneUntil) setFaceStatus('ok', '얼굴을 타원 안에 맞춰주세요');
+      if (Date.now() > face.keepDoneUntil) setFaceStatusKey('ok', 'status_face_align');
       scheduleFaceTick(gen, nextDelay);
       return;
     }
     setFaceDetected(true);
     const result = findBestMatch(det.descriptor);
     if (!result) {
-      setFaceStatus('nomatch', '등록된 얼굴과 달라요 · 4자리 번호를 눌러주세요');
+      setFaceStatusKey('nomatch', 'status_no_match');
       scheduleFaceTick(gen, nextDelay);
       return;
     }
@@ -1534,7 +2119,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     if (last && cooldownMs > 0 && (now - last.ts) < cooldownMs) {
       if (method === 'face') {
         face.keepDoneUntil = Date.now() + 8000;
-        setFaceStatus('done', cleanName(member.name) + '님은 이미 출석했어요 (' + last.hhmm + ')');
+        setFaceStatusKey('done', 'status_done', { name: cleanName(member.name), time: last.hhmm });
       } else {
         showNoticeOverlay(member, last);
       }
@@ -1557,6 +2142,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     };
     state.attendance.push(rec);
     saveState();
+    syncOnCheckin(rec);
     showSuccessOverlay(member, rec, method, { extra: !!memo });
     playSuccessChime();
     speakCheckin(member);
@@ -1582,7 +2168,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     const ov = $('#resultOverlay');
     ov.dataset.kind = 'success';
     $('#resultIcon').textContent = '✓';
-    $('#resultKicker').textContent = opts.extra ? '추가 출석 완료' : '출석 완료';
+    $('#resultKicker').textContent = t(opts.extra ? 'chk_done_extra' : 'chk_done');
     $('#resultName').textContent = member.name;
     $('#resultTime').textContent = rec.time;
     $('#resultMonth').textContent = monthCount + '회';
@@ -1598,33 +2184,35 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       daysWrap.hidden = false;
       $('#resultDays').textContent = days >= 0 ? ('D-' + days) : ('D+' + (-days));
       $('#resultDaysLabel').textContent = fs.dueSrc === 'expiry'
-        ? (days >= 0 ? '만료까지' : '만료 지남')
-        : (days >= 0 ? '납부까지' : '납부 지남');
+        ? (days >= 0 ? t('chk_until_expiry') : t('chk_expired'))
+        : (days >= 0 ? t('chk_until_pay') : t('chk_pay_overdue'));
       if (days <= 7) {
         badge.hidden = false;
         badge.className = 'result-badge warn';
         if (days < 0) {
-          badge.textContent = '⚠ 회비 납부 확인이 필요합니다';
+          badge.textContent = t('badge_check_fee');
         } else if (fs.dueSrc === 'expiry') {
           badge.textContent = days === 0
-            ? ('⚠ 오늘 회원권이 만료돼요 (' + member.expiry + ')')
-            : ('⚠ 회원권 만료까지 D-' + days + ' (' + member.expiry + '까지)');
+            ? t('badge_expire_today', { date: member.expiry })
+            : t('badge_expire_soon', { n: days, date: member.expiry });
         } else {
           badge.textContent = days === 0
-            ? ('⚠ 오늘이 회비 납부일이에요 (' + fs.due + ')')
-            : ('⚠ 회비 납부일까지 D-' + days + ' (' + fs.due + '까지)');
+            ? t('badge_pay_today', { date: fs.due })
+            : t('badge_pay_soon', { n: days, date: fs.due });
         }
       } else { badge.hidden = true; }
     }
     // 회비 안내는 날짜만 조용히: 금액·미납 문구는 화면과 음성(TTS)에 내보내지 않습니다.
     if (feeNote) {
       const bits = [];
-      if (fs.nextPay) bits.push('다음 회비 납부일 ' + fs.nextPay);
-      if (fs.expiry) bits.push('회원권 만료일 ' + fs.expiry);
+      if (fs.nextPay) bits.push(t('fee_note_next', { next: fs.nextPay }));
+      if (fs.expiry) bits.push(t('fee_note_expiry', { expiry: fs.expiry }));
       if (bits.length) { feeNote.hidden = false; feeNote.textContent = '💳 ' + bits.join(' · '); }
       else { feeNote.hidden = true; feeNote.textContent = ''; }
     }
-    $('#resultMethod').textContent = (method === 'face' ? '📷 얼굴 인식' : (method === 'code' ? '🔢 4자리 번호' : '✍️ 수동')) + ' 출석' + (rec.memo ? ' · ' + rec.memo : '');
+    const methodTxt = method === 'face' ? t('res_method_face') : (method === 'code' ? t('res_method_code') : t('res_method_manual'));
+    const memoTxt = (rec.memo === '추가 출석') ? t('extra_memo') : (rec.memo || '');
+    $('#resultMethod').textContent = methodTxt + (memoTxt ? ' · ' + memoTxt : '');
     const g = $('#resultGroup');
     g.textContent = member.group || '';
     g.hidden = !member.group;
@@ -1639,9 +2227,9 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     const ov = $('#resultOverlay');
     ov.dataset.kind = 'notice';
     $('#resultIcon').textContent = '!';
-    $('#resultKicker').textContent = '이미 출석 완료';
+    $('#resultKicker').textContent = t('notice_kicker');
     $('#resultName').textContent = member.name;
-    $('#resultTime').textContent = last.hhmm + ' 출석';
+    $('#resultTime').textContent = t('notice_time', { time: last.hhmm });
     const month = todayKey().slice(0, 7);
     const mine = state.attendance.filter(function (a) { return a.memberId === member.id; });
     $('#resultMonth').textContent = mine.filter(function (a) { return a.date.slice(0, 7) === month; }).length + '회';
@@ -1651,10 +2239,10 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     const badge = $('#resultBadge');
     badge.hidden = false;
     badge.className = 'result-badge warn';
-    badge.textContent = '⏱ ' + state.settings.cooldownMin + '분 안에 다시 찍으면 출석이 두 번 기록되지 않아요';
+    badge.textContent = t('badge_cooldown', { n: state.settings.cooldownMin });
     const feeNote = $('#resultFee');
     if (feeNote) { feeNote.hidden = true; feeNote.textContent = ''; }
-    $('#resultMethod').textContent = '오늘 ' + sortedByTs(recordsFor(member.id, todayKey())).length + '회 출석 · 마지막 ' + last.hhmm;
+    $('#resultMethod').textContent = t('notice_method', { n: sortedByTs(recordsFor(member.id, todayKey())).length, time: last.hhmm });
     $('#resultGroup').hidden = true;
     ov.hidden = false;
     const card = $('#resultCard');
@@ -1671,8 +2259,11 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
 
   function openExtraConfirm(member, method, recs) {
     extraCtx = { member: member, method: method };
+    $('#extraTitle').textContent = t('extra_title');
     $('#extraName').textContent = member.name;
-    $('#extraSub').textContent = '오늘 이미 ' + recs.length + '번 출석했어요. (' + recs.map(function (r) { return r.hhmm; }).join(' · ') + ') 한 번 더 기록할까요?';
+    $('#extraSub').textContent = t('extra_sub', { n: recs.length, times: recs.map(function (r) { return r.hhmm; }).join(' · ') });
+    $('#extraCancel').textContent = t('extra_cancel');
+    $('#extraOk').textContent = t('extra_ok');
     $('#extraOverlay').hidden = false;
   }
   function closeExtraConfirm() {
@@ -1682,11 +2273,13 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
 
   function openPicker(code, members) {
     pickerCtx = { code: code };
-    $('#pickerSub').textContent = '뒷자리 ' + code + '를 쓰는 회원이 ' + members.length + '명이에요. 출석할 이름을 눌러 주세요.';
+    $('#pickerTitle').textContent = t('picker_title');
+    $('#pickerSub').textContent = t('picker_sub', { n: members.length, code: code });
+    $('#pickerCancel').textContent = t('picker_cancel');
     $('#pickerList').innerHTML = members.map(function (m) {
       return '<button type="button" class="pick-btn" data-id="' + esc(m.id) + '">' +
         '<span class="pick-name">' + esc(m.name) + '</span>' +
-        '<span class="pick-sub">' + esc(m.group || '') + (m.group ? ' · ' : '') + '뒷자리 ' + esc(m.code4) + '</span></button>';
+        '<span class="pick-sub">' + esc(m.group || '') + (m.group ? ' · ' : '') + esc(t('picker_line_sub', { code: m.code4 })) + '</span></button>';
     }).join('');
     $('#pickerOverlay').hidden = false;
   }
@@ -1719,7 +2312,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     if (key === 'del') { codeBuffer = codeBuffer.slice(0, -1); setCodeMsg(''); renderCodeSlots(); return; }
     if (key === 'ok') {
       if (codeBuffer.length === 4) submitCode();
-      else { shakeCodeSlots(); setCodeMsg('4자리를 모두 눌러 주세요', 'warn'); }
+      else { shakeCodeSlots(); setCodeMsg(t('code_need4'), 'warn'); }
       return;
     }
     if (!/^[0-9]$/.test(key)) return;
@@ -1733,13 +2326,13 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     }
   }
   function submitCode() {
-    if (codeBuffer.length !== 4) { shakeCodeSlots(); setCodeMsg('4자리를 모두 눌러 주세요', 'warn'); return; }
+    if (codeBuffer.length !== 4) { shakeCodeSlots(); setCodeMsg(t('code_need4'), 'warn'); return; }
     const code = codeBuffer;
     codeBuffer = '';
     renderCodeSlots();
     const matches = state.members.filter(function (m) { return m.code4 === code; });
     if (matches.length === 0) {
-      setCodeMsg('등록되지 않은 번호예요. 다시 확인해 주세요.', 'error');
+      setCodeMsg(t('code_unknown'), 'error');
       shakeCodeSlots();
       playErrorBeep();
       return;
@@ -1963,6 +2556,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       m.name = name; m.code4 = code4; m.group = group; m.expiry = expiry; m.memo = memo; m.biometricConsent = consent;
       m.payDate = payDate; m.payDay = payDay; m.feeAmount = feeAmount; m.payNote = payNote;
       saveState();
+      syncOnMemberSaved(m);
       resetMemberForm();
       renderAdminBody();
       toast(cleared ? (cleanName(name) + '님 정보를 수정했어요. 동의를 해제해 얼굴 정보도 삭제했어요.' + dupNote)
@@ -1973,6 +2567,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
         biometricConsent: consent, sample: false, createdAt: new Date().toISOString() });
       state.members.push(m);
       saveState();
+      syncOnMemberSaved(m);
       resetMemberForm();
       renderAdminBody();
       if (consent) toast(name + '님을 등록했어요. 아래 목록의 "📷 얼굴 등록"으로 얼굴을 등록해 주세요.' + dupNote, 'success');
@@ -2097,6 +2692,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     }
     if (p.autoExtended && p.newExpiry && m.expiry === p.newExpiry) m.expiry = p.prevExpiry || '';
     saveState();
+    syncOnPaymentDeleted(m, pid);
     refreshAdminData();
     toast('납부 내역을 삭제했어요. (' + cleanName(m.name) + ' · ' + fmtWon(p.amount) + ')', 'success');
   }
@@ -2160,15 +2756,17 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       m.expiry = newExpiry;
     }
     if (!Array.isArray(m.payments)) m.payments = [];
-    m.payments.push({
+    const payRec = {
       id: uid(), date: date, amount: amount, method: method, memo: memo,
       autoExtended: extend, prevExpiry: prevExpiry, newExpiry: newExpiry, prevPayDate: prevPayDate, prevPayDay: prevPayDay,
       createdAt: new Date().toISOString()
-    });
+    };
+    m.payments.push(payRec);
     m.payDate = date;
     if (!m.payDay) m.payDay = Number(date.slice(8, 10));
     if (!m.feeAmount && amount > 0) m.feeAmount = amount;
     saveState();
+    syncOnPaymentSaved(m, payRec);
     closePayModal();
     refreshAdminData();
     toast(cleanName(m.name) + '님 납부 처리 완료 · ' + fmtWon(amount) + (extend ? ' · 만료일 ' + newExpiry : ' (만료일 유지)'), 'success');
@@ -2255,6 +2853,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     };
     state.attendance.push(rec);
     saveState();
+    syncOnCheckin(rec);
     renderRecordsTab();
     toast(m.name + '님 수동 출석을 추가했어요.', 'success');
   }
@@ -2313,6 +2912,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       if (!ok) return;
       state = next;
       saveState();
+      syncOnBulkReplace();
       applyMirror();
       resetMemberForm();
       renderAdminBody();
@@ -2344,6 +2944,11 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     $('#pinHint').textContent = isDefault ? '지금은 기본 PIN(0000)입니다. 꼭 바꿔 주세요.' : 'PIN이 설정되어 있습니다. 잊으면 이 기기의 데이터를 초기화해야 해요.';
     $('#pinHint').className = 'small' + (isDefault ? ' warn' : '');
     $('#setPinNew').value = ''; $('#setPinConfirm').value = '';
+    const su = $('#setSyncUrl'), stk = $('#setSyncToken'), son = $('#setSyncOn');
+    if (su) su.value = syncCfg.url || '';
+    if (stk) stk.value = syncCfg.token || '';
+    if (son) son.checked = !!syncCfg.enabled && isSyncConfigured();
+    updateSyncUI();
   }
   function changePin() {
     const a = $('#setPinNew').value.trim(), b = $('#setPinConfirm').value.trim();
@@ -2507,6 +3112,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     m.faceRegisteredAt = new Date().toISOString();
     m.biometricConsent = true;
     saveState();
+    syncOnMemberSaved(m);
     const name = m.name, n = reg.temp.length;
     closeFaceReg();
     faceJustRegistered = true;
@@ -2686,7 +3292,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
         });
         if (!ok) return;
         m.faceDescriptors = []; m.faceRegisteredAt = null;
-        saveState(); renderAdminBody(); toast('얼굴 정보를 삭제했어요.', 'success');
+        saveState(); syncOnMemberSaved(m); renderAdminBody(); toast('얼굴 정보를 삭제했어요.', 'success');
       } else if (act === 'del') {
         const cnt = state.attendance.filter(function (a) { return a.memberId === m.id; }).length;
         const ok = await askConfirm({
@@ -2697,7 +3303,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
         if (!ok) return;
         state.members = state.members.filter(function (x) { return x.id !== m.id; });
         if (memberEditId === m.id) resetMemberForm();
-        saveState(); renderAdminBody();
+        saveState(); syncOnMemberDeleted(m); renderAdminBody();
         toast(cleanName(m.name) + '님을 삭제했어요.', 'success');
       }
     });
@@ -2719,7 +3325,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       });
       if (!ok) return;
       state.attendance = state.attendance.filter(function (a) { return a.id !== r.id; });
-      saveState(); renderRecordsTab(); toast('출석 기록을 삭제했어요.', 'success');
+      saveState(); syncOnLogDeleted(r); renderRecordsTab(); toast('출석 기록을 삭제했어요.', 'success');
     });
 
     // 회비 관리
@@ -2782,22 +3388,38 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       });
       if (!ok) return;
       state.attendance = [];
-      saveState(); renderAdminBody(); toast('출석 기록을 모두 삭제했어요.', 'success');
+      saveState(); syncOnBulkReplace(); renderAdminBody(); toast('출석 기록을 모두 삭제했어요.', 'success');
     });
     $('#btnResetAll').addEventListener('click', async function () {
       const ok = await askConfirm({
         title: '모든 데이터 초기화',
-        message: '수련생·출석 기록·얼굴 정보·설정을 모두 지우고 처음 상태(샘플 3명, PIN 0000)로 되돌릴까요?\n되돌릴 수 없습니다.',
+        message: '수련생·출석 기록·얼굴 정보·설정을 모두 지우고 처음 상태(샘플 3명, PIN 0000)로 되돌릴까요?\n되돌릴 수 없습니다.' + (isSyncActive() ? '\n\n☁️ 구글 시트 연동 중: 시트에 저장된 수련생·출석·회비 기록도 함께 비워집니다.' : ''),
         okLabel: '전부 초기화', danger: true
       });
       if (!ok) return;
       state = freshState();
       saveState();
+      syncOnBulkReplace();
       applyMirror();
       resetMemberForm();
       renderAdminBody();
       toast('처음 상태로 되돌렸어요.', 'success');
     });
+
+    // 다국어 (언어 선택 pill — 출석 화면만 번역, 관장님 관리는 한국어)
+    $('#langBar').addEventListener('click', function (e) {
+      const b = e.target.closest ? e.target.closest('.lang-pill') : null;
+      if (b) setLang(b.dataset.lang);
+    });
+
+    // ☁️ 구글 시트 실시간 연동 (v2.0)
+    $('#setSyncUrl').addEventListener('change', onSyncFieldChange);
+    $('#setSyncToken').addEventListener('change', onSyncFieldChange);
+    $('#setSyncOn').addEventListener('change', onSyncFieldChange);
+    $('#btnSyncTokenShow').addEventListener('click', toggleSyncTokenVisibility);
+    $('#btnSyncTest').addEventListener('click', syncTestConnection);
+    $('#btnSyncPull').addEventListener('click', syncManualPull);
+    $('#btnSyncPush').addEventListener('click', syncManualPushAll);
 
     // 설정
     $('#btnChangePin').addEventListener('click', changePin);
@@ -2832,6 +3454,612 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     // 키보드 · 오디오 잠금 해제
     document.addEventListener('keydown', onKeydown);
     document.addEventListener('pointerdown', function () { getAudioCtx(); }, { passive: true });
+  }
+
+  /* =====================================================================
+     13. ☁️ 구글 시트 실시간 동기화 (v2.0)
+       · 관장님 구글 계정(emperormuaythai@gmail.com)의 시트 「제왕회관 출석·회비부」와
+         앱스 스크립트 웹 앱(URL + 비밀 토큰)만으로 연결합니다. (0원 · 외부 서버 없음)
+       · 출석·회비·수련생·얼굴 등록 → 이 기기 localStorage에 즉시 저장 + 시트로 비동기 전송
+       · 인터넷이 끊기면 대기열(localStorage)에 쌓아 두고, 다시 연결되면 자동 재전송
+       · 설정(URL·토큰)이 없으면 아무 일도 하지 않습니다 (로컬 모드 = v1.1과 똑같이 동작)
+     ===================================================================== */
+  const SYNC_CFG_KEY = 'jewang_attendance_kiosk_sync_v1';
+  const SYNC_Q_KEY = 'jewang_attendance_kiosk_syncq_v1';
+  const SYNC_PULL_MS = 60000;   // 60초마다 자동 최신화
+  const SYNC_TICK_MS = 10000;   // 10초마다 할 일 확인
+  let syncCfg = { url: '', token: '', enabled: true, lastSyncAt: '', lastError: '' };
+  let syncQueue = [];
+  let syncState = 'local';      // local | syncing | synced | pending | offline | error | empty | ready
+  let syncStateMsg = '';
+  let syncLastPullAt = 0;
+  let syncEnqueueSeq = 0;
+  let syncInFlight = 0;
+  let syncChain = Promise.resolve();
+  let syncTicker = null;
+  let syncFlushTimer = null, syncFlushAt = 0;
+  let syncRetryDelay = 0;
+
+  function isAppsScriptUrl(u) {
+    return /^https:\/\/script\.google\.com\/(?:a\/[^/]+\/)?macros\/s\/[A-Za-z0-9_-]+\/(?:exec|dev)$/.test(String(u || '').trim());
+  }
+  function isSyncConfigured() { return !!(syncCfg.url && syncCfg.token); }
+  function isSyncActive() { return isSyncConfigured() && !!syncCfg.enabled; }
+  function syncIsOnline() { return !(typeof navigator !== 'undefined' && navigator.onLine === false); }
+
+  function loadSyncLocal() {
+    try {
+      const raw = localStorage.getItem(SYNC_CFG_KEY);
+      if (raw) {
+        const c = JSON.parse(raw);
+        if (c && typeof c === 'object') {
+          syncCfg = {
+            url: String(c.url || ''), token: String(c.token || ''), enabled: c.enabled !== false,
+            lastSyncAt: String(c.lastSyncAt || ''), lastError: String(c.lastError || '')
+          };
+        }
+      }
+    } catch (e) { syncCfg = { url: '', token: '', enabled: true, lastSyncAt: '', lastError: '' }; }
+    try {
+      const q = JSON.parse(localStorage.getItem(SYNC_Q_KEY) || '[]');
+      syncQueue = Array.isArray(q) ? q.filter(function (x) { return x && x.action; }) : [];
+    } catch (e2) { syncQueue = []; }
+  }
+  function saveSyncCfg() {
+    try { localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(syncCfg)); } catch (e) {}
+  }
+  function saveSyncQueue() {
+    try { localStorage.setItem(SYNC_Q_KEY, JSON.stringify(syncQueue)); } catch (e) {}
+  }
+
+  /** 동기화 작업을 하나씩 차례로 실행 (겹쳐서 시트를 엇갈리게 쓰지 않도록) */
+  function withSync(fn) {
+    const wrapped = function () {
+      syncInFlight++;
+      updateSyncUI();
+      let p;
+      try { p = Promise.resolve(fn()); } catch (e) { p = Promise.reject(e); }
+      return p.then(
+        function (r) { syncInFlight--; updateSyncUI(); return r; },
+        function (e) { syncInFlight--; updateSyncUI(); return { ok: false, error: 'client_error', message: String((e && e.message) || e) }; }
+      );
+    };
+    const run = syncChain.then(wrapped, wrapped);
+    syncChain = run.then(function () {}, function () {});
+    return run;
+  }
+
+  /* ---------- 이 기기 데이터 → 시트로 보낼 모양(그대로 JSON) ---------- */
+  function wireMember(m, updatedAt) {
+    return {
+      id: m.id, name: m.name, code4: m.code4 || '', group: m.group || '', expiry: m.expiry || '',
+      payDate: m.payDate || '', payDay: m.payDay || '', feeAmount: Number(m.feeAmount) || 0,
+      payNote: m.payNote || '', memo: m.memo || '', biometricConsent: !!m.biometricConsent,
+      faceDescriptors: Array.isArray(m.faceDescriptors) ? m.faceDescriptors : [],
+      faceRegisteredAt: m.faceRegisteredAt || '', createdAt: m.createdAt || '',
+      updatedAt: updatedAt || new Date().toISOString()
+    };
+  }
+  function wireLog(rec) {
+    const tsv = Number(rec.ts) || Date.now();
+    return {
+      id: rec.id, date: rec.date, time: rec.time, memberId: rec.memberId, name: rec.name,
+      code4: rec.code4 || '', method: rec.method, memo: rec.memo || '',
+      createdAt: new Date(tsv).toISOString()
+    };
+  }
+  function wirePayment(m, p) {
+    return {
+      id: p.id, date: p.date, memberId: m.id, name: m.name, code4: m.code4 || '',
+      amount: Number(p.amount) || 0, method: p.method || '기타', autoExtended: !!p.autoExtended,
+      prevExpiry: p.prevExpiry || '', newExpiry: p.newExpiry || '', memo: p.memo || '',
+      createdAt: p.createdAt || new Date().toISOString(), prevPayDate: p.prevPayDate || '',
+      prevPayDay: p.prevPayDay || ''
+    };
+  }
+  function fullSnapshot() {
+    const sampleIds = {};
+    state.members.forEach(function (m) { if (m.sample) sampleIds[m.id] = true; });
+    const members = state.members.filter(function (m) { return !m.sample; }).map(function (m) { return wireMember(m); });
+    const logs = state.attendance.filter(function (a) { return !sampleIds[a.memberId]; }).map(wireLog);
+    const payments = [];
+    state.members.forEach(function (m) {
+      if (m.sample) return;
+      (m.payments || []).forEach(function (p) { payments.push(wirePayment(m, p)); });
+    });
+    return { members: members, logs: logs, payments: payments };
+  }
+
+  /* ---------- 시트에서 받은 데이터 → 이 기기 데이터로 합치기 ---------- */
+  function memberFromWire(w) {
+    return normalizeMember({
+      id: w.id, name: w.name, code4: w.code4, group: w.group, memo: w.memo, expiry: w.expiry,
+      payDate: w.payDate, payDay: w.payDay, feeAmount: w.feeAmount, payNote: w.payNote, payments: [],
+      biometricConsent: !!w.biometricConsent, faceDescriptors: w.faceDescriptors,
+      faceRegisteredAt: w.faceRegisteredAt || null, sample: false,
+      createdAt: w.createdAt || new Date().toISOString()
+    });
+  }
+  function logFromWire(w) {
+    const d = parseDateKey(w.date);
+    let time = String(w.time || '00:00:00');
+    if (/^\d{2}:\d{2}$/.test(time)) time = time + ':00';
+    if (!/^\d{2}:\d{2}:\d{2}$/.test(time)) time = '00:00:00';
+    const tp = time.split(':').map(Number);
+    const ts = d ? new Date(d.getFullYear(), d.getMonth(), d.getDate(), tp[0] || 0, tp[1] || 0, tp[2] || 0).getTime() : Date.now();
+    return {
+      id: String(w.id || uid()), memberId: String(w.memberId || ''), name: String(w.name || ''),
+      code4: String(w.code4 || ''), date: String(w.date || '').slice(0, 10), time: time,
+      hhmm: time === '00:00:00' ? '수동' : time.slice(0, 5), ts: ts,
+      method: ['face', 'code', 'manual'].indexOf(w.method) >= 0 ? w.method : 'manual', memo: String(w.memo || '')
+    };
+  }
+  /**
+   * 시트에서 받은 { members, logs, payments }를 이 기기 상태에 반영합니다.
+   *  · 샘플(연습용) 데이터는 시트에 없으므로 이 기기의 샘플은 그대로 보존합니다.
+   *  · 시트가 완전히 비어 있으면(신규 시트) 이 기기 데이터를 지우지 않고 그대로 둡니다.
+   *  · 회비 납부(payments)는 memberId로 회원에게 다시 붙입니다.
+   */
+  function applyRemoteData(remote) {
+    remote = remote && typeof remote === 'object' ? remote : {};
+    const rMembers = Array.isArray(remote.members) ? remote.members : [];
+    const rLogs = Array.isArray(remote.logs) ? remote.logs : [];
+    const rPayments = Array.isArray(remote.payments) ? remote.payments : [];
+    if (!rMembers.length && !rLogs.length && !rPayments.length) return { applied: false, empty: true, changed: false };
+    const localSamples = state.members.filter(function (m) { return m.sample; });
+    const sampleIds = {};
+    localSamples.forEach(function (m) { sampleIds[m.id] = true; });
+    const members = localSamples.concat(rMembers.filter(function (w) { return w && w.id; }).map(memberFromWire));
+    const byId = {};
+    members.forEach(function (m) { byId[m.id] = m; });
+    rPayments.forEach(function (p) {
+      if (!p || !p.id) return;
+      const m = byId[p.memberId];
+      if (!m) return;
+      const pd = Number(p.prevPayDay);
+      m.payments.push({
+        id: String(p.id), date: String(p.date || ''), amount: Math.round(Number(p.amount) || 0),
+        method: PAY_METHODS.indexOf(p.method) >= 0 ? p.method : '기타', memo: String(p.memo || ''),
+        autoExtended: !!p.autoExtended, prevExpiry: String(p.prevExpiry || ''), newExpiry: String(p.newExpiry || ''),
+        prevPayDate: String(p.prevPayDate || ''), prevPayDay: (Number.isInteger(pd) && pd >= 1 && pd <= 31) ? pd : '',
+        createdAt: String(p.createdAt || '')
+      });
+    });
+    const seen = {};
+    const attendance = [];
+    state.attendance.forEach(function (a) { if (sampleIds[a.memberId] && !seen[a.id]) { seen[a.id] = true; attendance.push(a); } });
+    rLogs.forEach(function (w) {
+      if (!w || !w.id) return;
+      const rec = logFromWire(w);
+      if (!rec.date) return;
+      if (!seen[rec.id]) { seen[rec.id] = true; attendance.push(rec); }
+    });
+    const next = normalizeState({ version: 1, createdAt: state.createdAt, members: members, attendance: attendance, settings: state.settings });
+    const changed = (JSON.stringify(next.members) !== JSON.stringify(state.members)) ||
+      (JSON.stringify(next.attendance) !== JSON.stringify(state.attendance));
+    if (changed) {
+      state = next;
+      saveState();
+      applyMirror();
+      if (!$('#adminModal').hidden && adminUnlocked) renderAdminBody();
+      renderStorageInfo();
+    }
+    return { applied: true, empty: false, changed: changed, counts: { members: rMembers.length, logs: rLogs.length, payments: rPayments.length } };
+  }
+
+  /* ---------- 네트워크 (GET = 읽기, POST = 쓰기 · text/plain 본문으로 CORS 사전검사 회피) ---------- */
+  function syncErrText(data, fallback) {
+    const code = (data && data.error) || '';
+    if (code === 'unauthorized') return '동기화 토큰이 맞지 않아요. 설정의 토큰과 Apps Script의 SYNC_TOKEN 값이 같은지 확인해 주세요.';
+    if (code === 'busy') return '다른 기기가 저장 중이에요. 잠시 뒤 다시 시도합니다.';
+    if (code === 'bad_action') return 'Apps Script가 이 기능을 지원하지 않아요. apps_script_Code.gs를 새 버전으로 다시 붙여넣고 [배포] → [배포 관리]에서 새 버전으로 배포해 주세요.';
+    if (code === 'bad_request') return '보낸 내용이 올바르지 않아요. (' + String((data && data.message) || '') + ')';
+    if (code === 'server_error') return '구글 시트 처리 중 오류: ' + String((data && data.message) || fallback || '');
+    return String((data && data.message) || fallback || '구글 시트와 통신하지 못했어요.');
+  }
+  async function syncGet(action) {
+    const sep = syncCfg.url.indexOf('?') >= 0 ? '&' : '?';
+    const url = syncCfg.url + sep + 'action=' + encodeURIComponent(action) + '&token=' + encodeURIComponent(syncCfg.token) + '&_=' + Date.now();
+    let res;
+    try { res = await fetch(url, { method: 'GET', redirect: 'follow', cache: 'no-store' }); }
+    catch (e) { return { ok: false, error: 'network', message: '인터넷 연결을 확인해 주세요.' }; }
+    if (!res.ok) return { ok: false, error: 'http_' + res.status, message: '구글 서버 응답 오류 (' + res.status + ')' };
+    let data = null;
+    try { data = await res.json(); } catch (e) { data = null; }
+    if (!data || typeof data !== 'object') {
+      return { ok: false, error: 'bad_response', message: '응답을 읽지 못했어요. 웹 앱 주소(/exec)와 배포 설정(액세스 권한: 모든 사용자)을 확인해 주세요.' };
+    }
+    if (data.ok === false) return { ok: false, error: data.error || 'server_error', message: syncErrText(data) };
+    return { ok: true, data: data };
+  }
+  async function syncPost(action, payload) {
+    let res;
+    try {
+      res = await fetch(syncCfg.url, {
+        method: 'POST', redirect: 'follow', cache: 'no-store',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(Object.assign({ token: syncCfg.token, action: action }, payload || {}))
+      });
+    } catch (e) { return { ok: false, error: 'network', message: '인터넷 연결을 확인해 주세요.' }; }
+    if (!res.ok) return { ok: false, error: 'http_' + res.status, message: '구글 서버 응답 오류 (' + res.status + ')' };
+    let data = null;
+    try { data = await res.json(); } catch (e) { data = null; }
+    if (!data || typeof data !== 'object') {
+      return { ok: false, error: 'bad_response', message: '응답을 읽지 못했어요. 웹 앱 주소(/exec)와 배포 설정(액세스 권한: 모든 사용자)을 확인해 주세요.' };
+    }
+    if (data.ok === false) return { ok: false, error: data.error || 'server_error', message: syncErrText(data) };
+    return { ok: true, data: data };
+  }
+
+  /* ---------- 대기열(큐) ---------- */
+  function scheduleFlush(delay) {
+    const at = Date.now() + Math.max(0, delay || 0);
+    if (syncFlushTimer && syncFlushAt <= at) return;
+    if (syncFlushTimer) { clearTimeout(syncFlushTimer); syncFlushTimer = null; }
+    syncFlushAt = at;
+    syncFlushTimer = setTimeout(function () { syncFlushTimer = null; syncFlushAt = 0; flushQueue(); }, Math.max(0, delay || 0));
+  }
+  function enqueueSync(action, payload, opts) {
+    opts = opts || {};
+    if (!isSyncConfigured()) return;
+    if (opts.supersede) syncQueue = [];
+    syncQueue.push({ id: uid(), action: action, payload: payload || {}, createdAt: Date.now(), tries: 0 });
+    syncEnqueueSeq++;
+    saveSyncQueue();
+    updateSyncUI();
+    if (opts.immediate !== false) scheduleFlush(0);
+  }
+  /** 대기열을 차례대로 시트로 전송. 실패하면 큐에 남겨 두고 나중에 다시 시도합니다. */
+  async function flushQueueInternal() {
+    if (!isSyncConfigured()) return { ok: false, error: 'not_configured' };
+    if (!syncIsOnline()) { setSyncState('offline'); return { ok: false, error: 'offline', message: '오프라인 상태예요. 인터넷이 연결되면 자동으로 보냅니다.' }; }
+    let processed = 0;
+    while (syncQueue.length) {
+      const op = syncQueue[0];
+      setSyncState('syncing');
+      const res = await syncPost(op.action, op.payload);
+      if (res.ok) {
+        if (syncQueue[0] === op) syncQueue.shift();
+        if (op.action === 'push_all') syncQueue = [];
+        processed++;
+        syncCfg.lastSyncAt = new Date().toISOString();
+        syncCfg.lastError = '';
+        syncRetryDelay = 0;
+        saveSyncCfg();
+        saveSyncQueue();
+        continue;
+      }
+      op.tries = (op.tries || 0) + 1;
+      saveSyncQueue();
+      const permanent = (res.error === 'unauthorized' || res.error === 'bad_action' || res.error === 'bad_request' || String(res.error).indexOf('http_4') === 0);
+      if (permanent) {
+        syncCfg.lastError = res.message || res.error;
+        saveSyncCfg();
+        setSyncState('error', res.message || res.error);
+        return { ok: false, error: res.error, message: res.message || res.error, processed: processed };
+      }
+      if (res.error === 'network' || res.error === 'offline') {
+        setSyncState('offline', res.message);
+      } else {
+        syncCfg.lastError = res.message || res.error;
+        saveSyncCfg();
+        setSyncState(res.error === 'busy' ? 'pending' : 'error', res.message);
+      }
+      syncRetryDelay = Math.min(30000, Math.max(3000, syncRetryDelay ? syncRetryDelay * 2 : 3000));
+      scheduleFlush(op.tries > 3 ? 15000 : syncRetryDelay);
+      return { ok: false, error: res.error, message: res.message, processed: processed };
+    }
+    setSyncState(syncCfg.lastError ? 'error' : 'synced');
+    return { ok: true, processed: processed };
+  }
+  function flushQueue() {
+    if (!isSyncActive() || !syncQueue.length) { updateSyncUI(); return Promise.resolve({ ok: true, processed: 0 }); }
+    return withSync(function () { return flushQueueInternal(); });
+  }
+
+  /* ---------- 자동 동기화: 시작 · 60초 주기 최신화 ---------- */
+  function syncStartup() {
+    if (!isSyncActive()) return Promise.resolve({ ok: false, error: 'not_configured' });
+    return withSync(async function () {
+      setSyncState('syncing');
+      if (syncQueue.length) {
+        const f = await flushQueueInternal();
+        if (!f.ok) return f;
+      }
+      const seqAt = syncEnqueueSeq;
+      const g = await syncGet('pull');
+      if (!g.ok) {
+        if (g.error === 'network') setSyncState('offline', g.message);
+        else { syncCfg.lastError = g.message || g.error; saveSyncCfg(); setSyncState('error', g.message || g.error); }
+        return g;
+      }
+      if (syncEnqueueSeq !== seqAt) { syncLastPullAt = 0; scheduleFlush(0); return { ok: true, skipped: true }; }
+      const applied = applyRemoteData(g.data);
+      syncLastPullAt = Date.now();
+      if (applied.empty) { setSyncState('empty'); return { ok: true, empty: true }; }
+      syncCfg.lastSyncAt = new Date().toISOString(); syncCfg.lastError = ''; saveSyncCfg();
+      setSyncState('synced');
+      if (applied.changed) refreshAdminData();
+      return { ok: true, changed: applied.changed, counts: applied.counts };
+    });
+  }
+  function syncBackgroundPull() {
+    if (!isSyncActive() || syncInFlight > 0 || syncQueue.length) return Promise.resolve(null);
+    return withSync(async function () {
+      if (!isSyncActive() || syncQueue.length || document.hidden || isOverlayOpen()) return null;
+      const seqAt = syncEnqueueSeq;
+      const g = await syncGet('pull');
+      if (!g.ok) {
+        syncLastPullAt = Date.now();
+        if (g.error === 'network') setSyncState('offline', g.message);
+        else { syncCfg.lastError = g.message || g.error; saveSyncCfg(); setSyncState('error', g.message || g.error); }
+        return g;
+      }
+      if (syncEnqueueSeq !== seqAt) { syncLastPullAt = 0; scheduleFlush(0); return { ok: true, skipped: true }; }
+      const applied = applyRemoteData(g.data);
+      syncLastPullAt = Date.now();
+      if (applied.empty) { setSyncState('empty'); return { ok: true, empty: true }; }
+      syncCfg.lastSyncAt = new Date().toISOString(); syncCfg.lastError = ''; saveSyncCfg();
+      setSyncState('synced');
+      if (applied.changed) refreshAdminData();
+      return { ok: true, changed: applied.changed };
+    });
+  }
+  function syncTick() {
+    if (!isSyncActive()) {
+      if (syncState !== 'local') setSyncState('local');
+      return;
+    }
+    if (syncInFlight > 0) return;
+    if (syncQueue.length) { if (!syncFlushTimer) scheduleFlush(0); return; }
+    if (typeof document !== 'undefined' && document.hidden) return;
+    if (isOverlayOpen()) return;
+    if (Date.now() - syncLastPullAt >= SYNC_PULL_MS) syncBackgroundPull();
+  }
+
+  /* ---------- 수동 버튼: 연결 테스트 · 불러오기 · 전체 보내기 ---------- */
+  function saveSyncForm() {
+    const urlEl = $('#setSyncUrl'), tokEl = $('#setSyncToken'), onEl = $('#setSyncOn');
+    if (!urlEl || !tokEl) return false;
+    let url = urlEl.value.trim();
+    const token = tokEl.value.trim();
+    if (url) {
+      const m = url.match(/^https:\/\/script\.google\.com\/(?:a\/[^/]+\/)?macros\/s\/[A-Za-z0-9_-]+\/(?:exec|dev)/);
+      if (!m) {
+        toast('웹 앱 URL은 https://script.google.com/macros/s/.../exec 주소여야 해요. (/exec 까지 복사해 주세요)', 'error');
+        urlEl.focus();
+        return false;
+      }
+      url = m[0];
+      if (urlEl.value.trim() !== url) urlEl.value = url;
+    }
+    syncCfg.url = url;
+    syncCfg.token = token;
+    syncCfg.enabled = onEl ? !!onEl.checked : true;
+    saveSyncCfg();
+    updateSyncUI();
+    return true;
+  }
+  function onSyncFieldChange() {
+    const wasConfigured = isSyncConfigured();
+    if (!saveSyncForm()) return;
+    const onEl = $('#setSyncOn');
+    const nowConfigured = isSyncConfigured();
+    if (!wasConfigured && nowConfigured && onEl && !onEl.checked) {
+      onEl.checked = true; syncCfg.enabled = true; saveSyncCfg(); updateSyncUI();
+      toast('구글 시트 연동 정보를 저장했어요. [연결 테스트]를 눌러 확인해 보세요.', 'success');
+    } else if (nowConfigured && (!syncCfg.lastSyncAt || !wasConfigured)) {
+      toast('구글 시트 연동 정보를 저장했어요.', 'success');
+    } else if (!nowConfigured && wasConfigured) {
+      setSyncState('local');
+    }
+  }
+  function toggleSyncTokenVisibility() {
+    const el = $('#setSyncToken');
+    if (!el) return;
+    const show = el.type === 'password';
+    el.type = show ? 'text' : 'password';
+    const b = $('#btnSyncTokenShow');
+    if (b) { b.textContent = show ? '🙈' : '👁'; b.setAttribute('aria-pressed', show ? 'true' : 'false'); }
+  }
+  function syncTestConnection() {
+    if (!saveSyncForm()) return Promise.resolve({ ok: false });
+    if (!isSyncConfigured()) { toast('먼저 웹 앱 URL과 동기화 토큰을 입력해 주세요.', 'error'); return Promise.resolve({ ok: false }); }
+    return withSync(async function () {
+      setSyncState('syncing');
+      const g = await syncGet('ping');
+      if (!g.ok) {
+        if (g.error === 'network') setSyncState('offline', g.message);
+        else { syncCfg.lastError = g.message || g.error; saveSyncCfg(); setSyncState('error', g.message || g.error); }
+        toast('연결 실패: ' + (g.message || g.error), 'error');
+        return g;
+      }
+      syncCfg.lastError = ''; saveSyncCfg();
+      syncLastPullAt = 0;   // 다음 자동 확인(10초 안)에서 바로 최신화 시도
+      setSyncState(syncCfg.lastSyncAt ? 'synced' : 'ready');
+      toast('구글 시트 연결 성공! 「' + (g.data.sheet || '제왕회관 출석·회비부') + '」 — [시트에서 불러오기] 또는 [지금 시트로 전체 보내기]를 눌러 주세요.', 'success');
+      return g;
+    });
+  }
+  function syncManualPull() {
+    if (!saveSyncForm()) return Promise.resolve({ ok: false });
+    if (!isSyncConfigured()) { toast('먼저 웹 앱 URL과 동기화 토큰을 입력해 주세요.', 'error'); return Promise.resolve({ ok: false }); }
+    return withSync(async function () {
+      setSyncState('syncing');
+      if (syncQueue.length) {
+        const f = await flushQueueInternal();
+        if (!f.ok && f.error !== 'offline' && f.error !== 'network') {
+          toast('불러오기 전에 대기 중인 기록을 보내지 못했어요: ' + (f.message || f.error), 'error');
+          return f;
+        }
+      }
+      const seqAt = syncEnqueueSeq;
+      const g = await syncGet('pull');
+      if (!g.ok) {
+        if (g.error === 'network') setSyncState('offline', g.message);
+        else { syncCfg.lastError = g.message || g.error; saveSyncCfg(); setSyncState('error', g.message || g.error); }
+        toast('시트에서 불러오지 못했어요: ' + (g.message || g.error), 'error');
+        return g;
+      }
+      if (syncEnqueueSeq !== seqAt) { syncLastPullAt = 0; scheduleFlush(0); toast('방금 바뀐 기록이 있어서 잠시 뒤 다시 맞춥니다.', 'info'); return { ok: true, skipped: true }; }
+      const applied = applyRemoteData(g.data);
+      syncLastPullAt = Date.now();
+      if (applied.empty) {
+        setSyncState('empty');
+        toast('시트가 비어 있어요. 이 기기 기록은 그대로 두었습니다. 시트로 올리려면 [지금 시트로 전체 보내기]를 누르세요.', 'info');
+        return { ok: true, empty: true };
+      }
+      syncCfg.lastSyncAt = new Date().toISOString(); syncCfg.lastError = ''; saveSyncCfg();
+      setSyncState('synced');
+      refreshAdminData();
+      toast('시트에서 최신 데이터를 불러왔어요. (수련생 ' + applied.counts.members + '명 · 출석 ' + applied.counts.logs + '건 · 회비 납부 ' + applied.counts.payments + '건)', 'success');
+      return { ok: true, applied: applied };
+    });
+  }
+  async function syncManualPushAll() {
+    if (!saveSyncForm()) return;
+    if (!isSyncConfigured()) { toast('먼저 웹 앱 URL과 동기화 토큰을 입력해 주세요.', 'error'); return; }
+    const snap = fullSnapshot();
+    const ok = await askConfirm({
+      title: '시트로 전체 보내기',
+      message: '이 기기의 수련생 ' + snap.members.length + '명 · 출석 ' + snap.logs.length + '건 · 회비 납부 ' + snap.payments.length + '건을\n구글 시트 「제왕회관 출석·회비부」에 그대로 덮어쓸까요?\n\n· 샘플 데이터는 보내지 않습니다.\n· 다른 기기에서 시트에만 저장한 내용이 이 기기에 없으면 지워질 수 있습니다.',
+      okLabel: '전체 보내기', danger: true
+    });
+    if (!ok) return;
+    enqueueSync('push_all', snap, { supersede: true, immediate: false });
+    const res = await withSync(async function () {
+      setSyncState('syncing');
+      return flushQueueInternal();
+    });
+    if (res.ok) toast('구글 시트로 전체 보냈어요. (수련생 ' + snap.members.length + '명 · 출석 ' + snap.logs.length + '건 · 회비 납부 ' + snap.payments.length + '건)', 'success');
+    else toast('시트로 보내지 못했어요: ' + (res.message || res.error || ''), 'error');
+  }
+
+  /* ---------- 상태 표시 (헤더 점 + 설정 패널) ---------- */
+  function setSyncState(st, msg) { syncState = st; syncStateMsg = msg || ''; updateSyncUI(); }
+  function syncFmtTime(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return (dateKey(d) === todayKey() ? '오늘 ' : (pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ')) + hhmmss(d);
+  }
+  function syncDotKind() {
+    if (!isSyncActive()) return 'local';
+    if (syncInFlight > 0 || syncState === 'syncing') return 'amber';
+    if (syncState === 'synced' && !syncQueue.length) return 'emerald';
+    return 'amber';
+  }
+  function syncStatusLine() {
+    if (!isSyncConfigured()) return '로컬 모드 — 웹 앱 URL과 동기화 토큰을 넣으면 구글 시트 실시간 연동이 켜집니다. (지금은 이 기기에만 저장)';
+    const qn = syncQueue.length;
+    const last = syncCfg.lastSyncAt ? ('마지막 동기화 ' + syncFmtTime(syncCfg.lastSyncAt)) : '아직 동기화 전';
+    if (!syncCfg.enabled) return '실시간 자동 동기화 꺼짐 — 이 기기에만 저장 중입니다. (' + last + ')';
+    if (syncInFlight > 0) return '☁️ 구글 시트와 동기화 중...' + (qn ? ' (대기 중인 작업 ' + qn + '건)' : '');
+    if (!syncIsOnline() || syncState === 'offline') return '📴 오프라인 — 대기 중인 작업 ' + qn + '건. 인터넷이 연결되면 자동으로 보냅니다. (' + last + ')';
+    if (syncState === 'error') return '⚠ ' + (syncCfg.lastError || syncStateMsg || '동기화 오류') + (qn ? ' · 대기 중인 작업 ' + qn + '건' : '');
+    if (syncState === 'empty') return '시트가 비어 있어요 — [지금 시트로 전체 보내기]를 누르면 이 기기의 기록이 시트에 저장됩니다. (' + last + ')';
+    if (qn) return '대기 중인 작업 ' + qn + '건 · ' + last;
+    if (syncState === 'ready') return '연결 확인됨 · ' + last + ' · 대기 중인 작업 0건';
+    if (syncState === 'synced') return last + ' · 대기 중인 작업 0건';
+    return '연결 대기 중 — [연결 테스트]를 눌러 확인하세요.';
+  }
+  function syncDotTitle() {
+    const kind = syncDotKind();
+    if (!isSyncConfigured()) return '로컬 모드 — 이 기기에만 저장';
+    if (!syncCfg.enabled) return '실시간 자동 동기화 꺼짐 — 이 기기에만 저장';
+    if (syncInFlight > 0 || syncState === 'syncing') return '구글 시트와 동기화 중...';
+    if (kind === 'emerald') return '구글 시트와 동기화됨';
+    if (syncState === 'offline') return '오프라인 — 대기 중인 작업 ' + syncQueue.length + '건 (연결되면 자동 전송)';
+    if (syncState === 'error') return '동기화 오류 — ' + (syncCfg.lastError || '');
+    if (syncState === 'empty') return '시트가 비어 있음 — 전체 보내기 필요';
+    if (syncQueue.length) return '대기 중인 작업 ' + syncQueue.length + '건';
+    return '구글 시트 연결됨';
+  }
+  function updateSyncUI() {
+    const dot = $('#syncDot');
+    if (dot) { dot.dataset.kind = syncDotKind(); dot.title = syncDotTitle(); }
+    const st = $('#syncStatus');
+    if (st) st.textContent = syncStatusLine();
+    const badge = $('#syncBadge');
+    if (badge) {
+      const kind = syncDotKind();
+      let label = '로컬 모드';
+      if (isSyncConfigured()) {
+        if (!syncCfg.enabled) label = '자동 동기화 꺼짐';
+        else if (syncInFlight > 0 || syncState === 'syncing') label = '동기화 중…';
+        else if (kind === 'emerald') label = '동기화됨';
+        else if (syncState === 'error') label = '오류';
+        else if (syncState === 'offline' || !syncIsOnline()) label = '오프라인';
+        else if (syncState === 'empty') label = '시트 비어 있음';
+        else if (syncState === 'ready') label = '연결 확인됨';
+        else label = '연결 대기';
+      }
+      badge.textContent = label;
+      badge.dataset.kind = kind;
+    }
+    const busy = syncInFlight > 0;
+    const testBtn = $('#btnSyncTest'); if (testBtn) testBtn.disabled = busy;
+    const pullBtn = $('#btnSyncPull'); if (pullBtn) pullBtn.disabled = busy || !isSyncConfigured();
+    const pushBtn = $('#btnSyncPush'); if (pushBtn) pushBtn.disabled = busy || !isSyncConfigured();
+  }
+
+  /* ---------- 앱 안의 변경 → 시트로 보내기 (즉시 localStorage 저장 + 비동기 전송) ---------- */
+  function isSampleMemberId(memberId) {
+    for (let i = 0; i < state.members.length; i++) { const m = state.members[i]; if (m.id === memberId && m.sample) return true; }
+    return false;
+  }
+  function syncOnCheckin(rec) {
+    if (!isSyncActive() || !rec || isSampleMemberId(rec.memberId)) return;
+    enqueueSync('checkin', { log: wireLog(rec) });
+  }
+  function syncOnMemberSaved(m) {
+    if (!isSyncActive() || !m || m.sample) return;
+    enqueueSync('upsert_member', { member: wireMember(m) });
+  }
+  function syncOnPaymentSaved(m, pay) {
+    if (!isSyncActive() || !m || m.sample || !pay) return;
+    enqueueSync('payment', { payment: wirePayment(m, pay) });
+    enqueueSync('upsert_member', { member: wireMember(m) });
+  }
+  function syncOnPaymentDeleted(m, pid) {
+    if (!isSyncActive() || !m || m.sample) return;
+    enqueueSync('delete_payment', { id: pid });
+    enqueueSync('upsert_member', { member: wireMember(m) });
+  }
+  function syncOnMemberDeleted(m) {
+    if (!isSyncActive() || !m || m.sample) return;
+    enqueueSync('delete_member', { id: m.id });
+  }
+  function syncOnLogDeleted(rec) {
+    if (!isSyncActive() || !rec || isSampleMemberId(rec.memberId)) return;
+    enqueueSync('delete_log', { id: rec.id });
+  }
+  function syncOnBulkReplace() {
+    if (!isSyncActive()) return;
+    enqueueSync('push_all', fullSnapshot(), { supersede: true });
+  }
+
+  function initSync() {
+    loadSyncLocal();
+    updateSyncUI();
+    window.addEventListener('online', function () {
+      if (!isSyncActive()) { updateSyncUI(); return; }
+      syncLastPullAt = 0;
+      if (syncQueue.length) scheduleFlush(100);
+      else if (syncState === 'offline') setSyncState('pending');
+      updateSyncUI();
+    });
+    window.addEventListener('offline', function () { updateSyncUI(); });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden || !isSyncActive()) return;
+      if (syncQueue.length) scheduleFlush(50);
+      else if (Date.now() - syncLastPullAt >= SYNC_PULL_MS && !isOverlayOpen()) syncBackgroundPull();
+    });
+    syncTicker = setInterval(syncTick, SYNC_TICK_MS);
+    if (isSyncActive()) {
+      setSyncState('pending');
+      setTimeout(function () { syncStartup(); }, 1200);
+    }
   }
 
   /* =====================================================================
@@ -2884,8 +4112,11 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     setupManifest();
     bindEvents();
     renderCodeSlots();
+    loadLang();
+    applyLang();
     tickClock();
     setInterval(tickClock, 250);
+    initSync();
 
     // 시작 모드 결정
     const envErr = faceEnvCheck();
@@ -2896,12 +4127,12 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       updateTabsUI();
       startFaceEngine({ autoFallback: true });
     } else if (envErr) {
-      setFaceStatus('warn', FACE_DETAIL[envErr].title);
+      setFaceStatusKey('warn', 'fd_' + envErr + '_title');
       setFacePanelMessage(envErr);
       showFallbackNote(envErr);
       highlightCodeTab();
     } else {
-      setFaceStatus('warn', '등록된 얼굴이 없습니다 → 4자리 번호를 눌러주세요');
+      setFaceStatusKey('warn', 'status_no_faces');
       setFacePanelMessage('no-faces');
       showFallbackNote('no-faces');
       highlightCodeTab();

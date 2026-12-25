@@ -1,0 +1,2378 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#111317">
+<meta name="description" content="무에타이 제왕회관 0원 출석 키오스크 v1 — 얼굴 인식 + 4자리 번호 출석. 모든 기록은 이 기기에만 저장됩니다.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>무에타이 제왕회관 출석 키오스크</title>
+<!--
+  무에타이 제왕회관 출석 키오스크 v1.0
+  - 단일 HTML 파일 · 서버 없음 · 0원
+  - 모든 데이터(수련생·출석·얼굴 특징값·설정)는 이 기기의 localStorage에만 저장됩니다.
+  - 4자리 번호 출석은 파일을 그대로 열어도(file://) 바로 동작합니다.
+  - 얼굴 인식은 https:// 주소에서 네트워크로 face-api.js(CDN)와 모델을 불러와 동작합니다.
+-->
+<style>
+:root{
+  --bg:#111317; --bg2:#151920; --card:#1a1e26; --card2:#212632;
+  --line:#272d38; --line2:#343c4a;
+  --gold:#d4a84b; --gold2:#f0c76a; --gold-dim:#a88742;
+  --emerald:#1ea870; --emerald2:#2fd08e;
+  --amber:#f0b232; --red:#ef5b5b;
+  --text:#f4f1ea; --dim:#9aa3b2; --dim2:#6f7887;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%}
+body{
+  background:radial-gradient(1100px 520px at 50% -160px,#1c232d 0%,#111317 62%);
+  color:var(--text);
+  font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,-apple-system,sans-serif;
+  font-size:16px; line-height:1.45; overscroll-behavior:none; user-select:none;
+}
+input,textarea,select{user-select:text}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit}
+[hidden]{display:none !important}
+.gold{color:var(--gold2)}
+.dim{color:var(--dim)}
+.small{font-size:.85rem}
+.empty{padding:18px 10px;text-align:center;color:var(--dim2);font-size:.92rem}
+
+/* ================= KIOSK LAYOUT ================= */
+#app{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:8px clamp(12px,2vw,24px);border-bottom:1px solid #222831;background:rgba(14,16,20,.92);flex:0 0 auto}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand-mark{width:clamp(42px,6vh,56px);height:clamp(42px,6vh,56px);flex:0 0 auto;border-radius:14px;
+  background:linear-gradient(160deg,#261f10,#16120a);border:2px solid var(--gold);color:var(--gold2);
+  display:flex;align-items:center;justify-content:center;font-weight:900;font-size:clamp(1.35rem,3.4vh,1.85rem);
+  box-shadow:0 0 0 1px rgba(212,168,75,.2), inset 0 0 18px rgba(212,168,75,.18)}
+.brand-text{min-width:0}
+.brand-name{font-size:clamp(1.02rem,2.6vh,1.5rem);font-weight:900;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand-sub{font-size:clamp(9px,1.4vh,12px);color:var(--dim);letter-spacing:.16em;text-transform:uppercase}
+.top-right{display:flex;align-items:center;gap:clamp(8px,1.5vw,18px);flex:0 0 auto}
+.clock{text-align:right;line-height:1.1}
+#clockTime{font-size:clamp(1.3rem,3.6vh,2.15rem);font-weight:800;color:var(--gold2);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+#clockDate{font-size:clamp(10px,1.5vh,13px);color:var(--dim);margin-top:2px;white-space:nowrap}
+.btn-admin{min-height:56px;padding:0 18px;border-radius:14px;border:2px solid var(--gold);background:#1b1710;color:var(--gold2);font-weight:800;font-size:clamp(.92rem,1.9vh,1.08rem);white-space:nowrap}
+.btn-admin:active{transform:translateY(1px)}
+
+.kiosk{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding:clamp(8px,1.5vh,16px) clamp(10px,2vw,24px) 4px;gap:clamp(7px,1.3vh,14px);width:100%;max-width:1500px;margin:0 auto}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:0 0 auto}
+.tab{min-height:60px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--dim);
+  font-weight:800;font-size:clamp(.95rem,2.2vh,1.3rem);display:flex;align-items:center;justify-content:center;gap:8px;
+  padding:8px 6px;transition:border-color .15s,background .15s,color .15s;white-space:nowrap;overflow:hidden}
+.tab.active{background:linear-gradient(180deg,#2b2415,#1c1810);border-color:var(--gold);color:var(--gold2);box-shadow:inset 0 -4px 0 rgba(212,168,75,.35)}
+.tab.highlight{animation:tabPulse 1.15s ease-in-out infinite}
+@keyframes tabPulse{0%,100%{box-shadow:0 0 0 0 rgba(212,168,75,0)}50%{box-shadow:0 0 0 6px rgba(212,168,75,.3);border-color:var(--gold2);color:var(--gold2);background:#2b2415}}
+.fallback-note{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#211b0e;border:1px solid var(--gold-dim);color:#f1d79a;border-radius:12px;padding:6px 6px 6px 12px;font-size:clamp(.8rem,1.7vh,.96rem);flex:0 0 auto;line-height:1.4}
+.fallback-note button{width:56px;height:56px;flex:0 0 auto;background:transparent;border:none;color:#f1d79a;font-size:1.15rem;border-radius:10px}
+.panel{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+
+/* ================= FACE PANEL ================= */
+#panel-face{align-items:center;justify-content:flex-start;gap:clamp(7px,1.4vh,13px);overflow-y:auto;overflow-x:hidden}
+.stage{position:relative;flex:1 1 auto;min-height:200px;width:100%;max-width:min(100%,760px);border-radius:24px;overflow:hidden;background:#07080a;border:2px solid var(--line);margin-top:auto}
+.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
+.stage-placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--dim2);font-size:.95rem;font-weight:700}
+.stage-placeholder b{font-size:2.4rem;opacity:.55}
+.stage.has-video .stage-placeholder,.reg-stage.has-video .stage-placeholder{display:none}
+.oval{position:absolute;left:50%;top:48%;width:56%;aspect-ratio:3/4;transform:translate(-50%,-50%);
+  border:4px dashed rgba(212,168,75,.9);border-radius:50%;box-shadow:0 0 0 9999px rgba(6,8,10,.5);
+  transition:border-color .15s,box-shadow .15s;pointer-events:none}
+.stage.detected .oval{border:4px solid var(--emerald2);box-shadow:0 0 0 9999px rgba(6,8,10,.32),0 0 30px rgba(47,208,142,.4)}
+.status-pill{position:absolute;top:10px;left:50%;transform:translateX(-50%);max-width:95%;display:flex;align-items:center;gap:8px;
+  padding:8px 16px;border-radius:999px;background:rgba(10,12,15,.84);border:1px solid var(--line2);
+  font-weight:800;font-size:clamp(.86rem,1.9vh,1.08rem);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:2}
+.status-pill .dot{width:10px;height:10px;border-radius:50%;background:var(--gold);flex:0 0 auto}
+.status-pill[data-kind="busy"] .dot{animation:blink 1s infinite}
+.status-pill[data-kind="ok"] .dot{background:var(--emerald2);box-shadow:0 0 8px var(--emerald2)}
+.status-pill[data-kind="warn"] .dot,.status-pill[data-kind="nomatch"] .dot{background:var(--amber)}
+.status-pill[data-kind="err"] .dot{background:var(--red)}
+.status-pill[data-kind="done"] .dot{background:var(--gold2)}
+@keyframes blink{50%{opacity:.3}}
+.face-message{width:100%;max-width:760px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 15px;font-size:clamp(.88rem,1.85vh,1.02rem);color:#d9d5cb;flex:0 0 auto}
+.fm-title{font-weight:900;color:var(--gold2);margin-bottom:1px}
+.face-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;flex:0 0 auto}
+.face-foot{font-size:clamp(.8rem,1.7vh,.95rem);color:var(--dim);text-align:center;margin-bottom:auto}
+.face-foot b{color:var(--gold2)}
+
+/* ================= BUTTONS ================= */
+.btn{min-height:56px;padding:0 20px;border-radius:14px;border:1px solid var(--line2);background:var(--card2);color:var(--text);
+  font-weight:800;font-size:1rem;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;white-space:nowrap}
+.modal-head>div{min-width:0}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn.big{min-height:60px;font-size:clamp(1rem,2vh,1.12rem)}
+.btn.sm{min-height:56px;padding:0 14px;font-size:.92rem;border-radius:12px}
+.btn.gold{background:linear-gradient(180deg,#e0b65c,#c4923a);border-color:#f0c76a;color:#1a1408}
+.btn.emerald{background:linear-gradient(180deg,#25b57b,#178a5c);border-color:#3fd697;color:#03140c}
+.btn.ghost{background:#1a1e26;color:var(--text);border-color:var(--line2)}
+.btn.danger{background:linear-gradient(180deg,#d24b4b,#a73434);border-color:#ef7d7d;color:#fff}
+.btn.danger-ghost{background:#39191b;border-color:#7a3034;color:#ffb4b4}
+.btn:active{transform:translateY(1px)}
+
+/* ================= CODE KEYPAD PANEL ================= */
+#panel-code{min-height:0}
+.code-layout{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:clamp(9px,1.9vh,22px);width:100%;overflow-y:auto;overflow-x:hidden}
+.code-display{display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1.2vh,12px);text-align:center;margin-top:auto;flex:0 0 auto}
+.code-title{font-size:clamp(1rem,2.4vh,1.3rem);font-weight:800;color:var(--gold2)}
+.code-slots{display:flex;gap:clamp(8px,1.7vw,16px)}
+.slot{width:clamp(56px,12.5vw,86px);height:clamp(66px,12vh,102px);border-radius:16px;background:#0d1014;border:2px solid var(--line2);
+  display:flex;align-items:center;justify-content:center;font-size:clamp(2.1rem,6vh,3.2rem);font-weight:900;color:var(--gold2);
+  font-variant-numeric:tabular-nums;transition:border-color .1s,box-shadow .1s}
+.slot.filled{border-color:var(--gold);box-shadow:0 0 0 2px rgba(212,168,75,.2),inset 0 0 18px rgba(212,168,75,.12)}
+.code-msg{min-height:1.5em;font-size:clamp(.9rem,1.9vh,1.06rem);font-weight:700;color:var(--dim)}
+.code-msg.warn{color:var(--amber)}
+.code-msg.error{color:var(--red)}
+.code-msg.success{color:var(--emerald2)}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(8px,1.5vh,14px);width:min(100%,470px);flex:0 0 auto;margin-bottom:auto}
+.keypad button{min-height:clamp(56px,9.4vh,98px);border-radius:18px;border:1px solid var(--line2);background:linear-gradient(180deg,#1f242e,#181c24);
+  color:var(--text);font-size:clamp(1.5rem,4.3vh,2.4rem);font-weight:900;box-shadow:0 4px 0 #090b0e;touch-action:manipulation}
+.keypad button:active{transform:translateY(3px);box-shadow:0 1px 0 #090b0e;background:#28303d}
+.keypad .key-fn{font-size:clamp(1rem,2.4vh,1.28rem);color:var(--gold2)}
+.keypad .key-ok{background:linear-gradient(180deg,#25b57b,#178a5c);border-color:#3fd697;color:#03140c;box-shadow:0 4px 0 #0b3a27;font-size:clamp(1.12rem,2.8vh,1.5rem)}
+@keyframes shake{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.shake{animation:shake .32s}
+.footer-line{flex:0 0 auto;text-align:center;font-size:clamp(10px,1.5vh,12px);color:var(--dim2);padding:3px 8px 7px}
+
+@media (min-width:820px) and (orientation:landscape){
+  .code-layout{flex-direction:row;justify-content:flex-start;align-items:center;gap:clamp(24px,5vw,90px)}
+  .code-display{flex:0 1 430px;margin-top:0;margin-left:auto}
+  .keypad{width:min(100%,480px);margin-bottom:0;margin-right:auto}
+  .keypad button{min-height:clamp(56px,11vh,92px)}
+}
+@media (max-width:640px){
+  .topbar{padding:8px 10px;gap:6px}
+  .brand{gap:8px}
+  .brand-mark{width:40px;height:40px;font-size:1.25rem;border-radius:12px}
+  .brand-sub{display:none}
+  .brand-name{font-size:.98rem}
+  #clockDate{display:none}
+  #clockTime{font-size:1.05rem}
+  .top-right{gap:6px}
+  .btn-admin{padding:0 11px;font-size:.84rem}
+  .tabs{gap:8px}
+  .tab{font-size:.9rem;min-height:60px;gap:4px;padding:6px 4px}
+  .footer-line{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@media (max-height:520px){
+  .brand-sub{display:none}
+  #clockDate{display:none}
+  .topbar{padding:4px 12px}
+  .brand-mark{width:42px;height:42px}
+  .tab{min-height:52px}
+  .btn-admin{min-height:48px}
+  .footer-line{display:none}
+  .keypad button{min-height:52px}
+}
+
+/* ================= MODALS & OVERLAYS ================= */
+.modal{position:fixed;inset:0;z-index:900;background:rgba(4,6,8,.82);display:flex;align-items:center;justify-content:center;padding:clamp(6px,1.5vw,18px);backdrop-filter:blur(3px)}
+.modal-card{width:min(1060px,100%);max-height:96dvh;background:linear-gradient(180deg,#171b22,#13161c);border:1px solid var(--line2);border-radius:22px;
+  display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,.6)}
+.modal-card.pin-mode{width:min(430px,100%)}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);flex:0 0 auto}
+.m-title{font-size:clamp(1.02rem,2.4vh,1.3rem);font-weight:900;color:var(--gold2)}
+.modal-body{flex:1 1 auto;min-height:0;overflow-y:auto;padding:clamp(10px,1.8vh,18px) clamp(12px,2vw,20px) 22px;-webkit-overflow-scrolling:touch}
+.admin-wrap{display:flex;flex-direction:column;min-height:0;flex:1 1 auto;overflow:hidden}
+.admin-tabs{display:flex;gap:6px;padding:10px 14px 0;flex-wrap:wrap;flex:0 0 auto}
+.admin-tab{min-height:56px;padding:0 16px;border-radius:14px 14px 0 0;border:1px solid var(--line);border-bottom:none;background:#161a21;color:var(--dim);font-weight:800;font-size:.95rem}
+.admin-tab.active{background:#232937;color:var(--gold2);border-color:var(--line2)}
+.sec-title{font-size:1.05rem;font-weight:900;color:var(--gold2);margin:0 0 10px}
+.list-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:20px 0 10px}
+
+/* PIN gate */
+.pin-gate{padding:14px 22px 24px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.pin-msg{font-size:.9rem;color:var(--dim);text-align:center;min-height:1.4em;margin:0}
+.pin-msg.warn{color:var(--amber)}
+.pin-msg.error{color:var(--red)}
+.pin-dots{display:flex;gap:16px;margin:2px 0}
+.pdot{width:22px;height:22px;border-radius:50%;border:2px solid var(--gold-dim);background:transparent}
+.pdot.filled{background:var(--gold);border-color:var(--gold2);box-shadow:0 0 12px rgba(212,168,75,.5)}
+.pin-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:min(100%,310px)}
+.pin-pad button{min-height:60px;border-radius:16px;border:1px solid var(--line2);background:linear-gradient(180deg,#1f242e,#181c24);color:var(--text);font-size:1.5rem;font-weight:900;box-shadow:0 3px 0 #090b0e}
+.pin-pad button:active{transform:translateY(2px);box-shadow:0 1px 0 #090b0e}
+.pin-pad .pin-ok{background:linear-gradient(180deg,#e0b65c,#c4923a);color:#1a1408;border-color:#f0c76a}
+.pin-pad .pin-fn{font-size:1.05rem;color:var(--gold2)}
+
+/* Forms */
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px 14px}
+.field{display:flex;flex-direction:column;gap:5px;font-size:.85rem;color:var(--dim);font-weight:700;min-width:0}
+.field.wide{grid-column:1/-1}
+.field input,.field select{width:100%;min-width:0;min-height:48px;padding:8px 12px;border-radius:12px;border:1px solid var(--line2);background:#0e1116;color:var(--text);font-size:1rem}
+.field input:focus,.field select:focus{outline:2px solid var(--gold);border-color:var(--gold)}
+.field.inline{flex-direction:row;align-items:center;gap:8px}
+.checkbox-line{display:flex;align-items:flex-start;gap:10px;font-size:.9rem;color:#d8d4ca;font-weight:500;background:#1b170e;border:1px solid var(--gold-dim);border-radius:12px;padding:10px 12px;line-height:1.5;cursor:pointer}
+.checkbox-line.wide{grid-column:1/-1}
+.checkbox-line input{width:26px;height:26px;flex:0 0 auto;margin-top:2px;accent-color:var(--gold)}
+.form-actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;align-items:center}
+
+/* Member list */
+.member-list{display:flex;flex-direction:column;gap:10px}
+.member-card{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.m-main{min-width:220px;flex:1 1 260px}
+.m-name{font-weight:900;font-size:1.06rem;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.m-sub{font-size:.85rem;color:var(--dim);display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:5px}
+.m-memo{font-size:.82rem;color:var(--dim2);margin-top:4px}
+.m-actions{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:.74rem;font-weight:800;border:1px solid var(--line2);background:#1d222b;color:var(--dim);white-space:nowrap}
+.chip.gold,.chip.sample{background:#2a2211;border-color:var(--gold-dim);color:var(--gold2)}
+.chip.green,.chip.green2{background:#0f2e22;border-color:#1e7a58;color:#5fe0ae}
+.chip.amber{background:#33260c;border-color:#8a6a22;color:#f6c35c}
+.chip.red{background:#3a1818;border-color:#8a3232;color:#ff9c9c}
+.chip.group{background:#1b2231;border-color:#33405a;color:#a9c1ea}
+.chip.dim{opacity:.85}
+.chip.method-face{background:#0f2e22;border-color:#1e7a58;color:#5fe0ae}
+.chip.method-code{background:#2a2211;border-color:var(--gold-dim);color:var(--gold2)}
+.chip.method-manual{background:#1b2231;border-color:#33405a;color:#a9c1ea}
+
+/* Records */
+.rec-top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.rec-count{font-weight:800;color:var(--gold2);font-size:1rem;padding-bottom:8px}
+.rec-add{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.rec-add select{flex:1 1 220px;min-height:56px;border-radius:12px;border:1px solid var(--line2);background:#0e1116;color:var(--text);padding:0 12px;font-size:1rem}
+.rec-list{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}
+.rec-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.rec-time{font-weight:900;color:var(--gold2);font-variant-numeric:tabular-nums;min-width:52px}
+.rec-name{font-weight:800}
+.rec-code{color:var(--dim);font-size:.85rem;font-variant-numeric:tabular-nums}
+.rec-memo{color:var(--dim2);font-size:.82rem}
+.rec-row .rec-del{margin-left:auto}
+.month-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:0 0 8px}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px}
+.month-table{width:100%;border-collapse:collapse;font-size:.95rem}
+.month-table th{text-align:left;padding:10px 12px;color:var(--dim);font-size:.8rem;font-weight:800;background:#161a21;border-bottom:1px solid var(--line);white-space:nowrap}
+.month-table td{padding:10px 12px;border-bottom:1px solid #20252e;vertical-align:middle}
+.month-table tr:last-child td{border-bottom:none}
+.month-table tr.zero{opacity:.55}
+.t-num{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.t-num.gold{color:var(--gold2)}
+
+/* Backup */
+.backup-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.bk-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.bk-card h4{margin:0 0 6px;font-size:1rem;color:var(--gold2)}
+.bk-card p{font-size:.85rem;color:var(--dim);margin:0 0 10px;line-height:1.5}
+.danger-zone{border-color:#5a2a2d}
+.storage-info{margin-top:14px;font-size:.85rem;color:var(--dim);background:#151920;border:1px dashed var(--line2);border-radius:12px;padding:10px 14px;text-align:center}
+.file-btn{position:relative;overflow:hidden;cursor:pointer}
+
+/* Settings */
+.set-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.set-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.set-card h4{margin:0 0 8px;font-size:1rem;color:var(--gold2)}
+.set-card .small{font-size:.84rem;color:var(--dim);line-height:1.55}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 10px}
+.switch-row{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:.95rem;font-weight:600;min-height:52px;cursor:pointer}
+.switch-row input{width:26px;height:26px;accent-color:var(--gold);flex:0 0 auto}
+.range-row{display:flex;align-items:center;gap:12px;min-height:48px}
+.range-row input[type=number]{width:110px;min-height:52px;font-size:1.2rem;font-weight:800;text-align:center;border-radius:12px;border:1px solid var(--line2);background:#0e1116;color:var(--text)}
+.range-row input[type=range]{flex:1;accent-color:var(--gold);height:36px}
+.range-row output{font-size:1.3rem;font-weight:900;color:var(--gold2);min-width:64px;text-align:right;font-variant-numeric:tabular-nums}
+
+/* Face registration modal */
+.modal-card.reg-card{width:min(920px,100%)}
+.reg-body{display:flex;flex-direction:column;gap:12px}
+.consent-box{display:flex;gap:10px;align-items:flex-start;background:#1b170e;border:1px solid var(--gold-dim);border-radius:12px;padding:10px 12px;font-size:.92rem;line-height:1.5;cursor:pointer}
+.consent-box input{width:26px;height:26px;flex:0 0 auto;accent-color:var(--gold);margin-top:2px}
+.reg-grid{display:grid;grid-template-columns:minmax(200px,.9fr) 1.1fr;gap:16px;align-items:start}
+.reg-stage{position:relative;width:100%;aspect-ratio:4/3;max-height:46dvh;border-radius:18px;overflow:hidden;background:#07080a;border:2px solid var(--line)}
+.reg-stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.reg-stage .oval{width:44%;aspect-ratio:3/4}
+.reg-status{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);width:max-content;max-width:92%;text-align:center;padding:6px 12px;border-radius:999px;background:rgba(10,12,15,.86);border:1px solid var(--line2);font-size:.85rem;font-weight:800;z-index:2}
+.reg-status[data-kind="ok"]{color:var(--emerald2)}
+.reg-status[data-kind="warn"]{color:var(--amber)}
+.reg-status[data-kind="err"]{color:#ff9c9c}
+.reg-status[data-kind="busy"]{color:var(--gold2)}
+.reg-side{display:flex;flex-direction:column;gap:10px;min-width:0}
+.reg-steps{margin:0;padding-left:20px;font-size:.92rem;color:var(--dim);line-height:1.75}
+.reg-steps li.now{color:var(--gold2);font-weight:800}
+.reg-steps li.done{color:#5fe0ae;opacity:.75;text-decoration:line-through}
+.reg-shots{display:flex;gap:8px}
+.shot{flex:1;text-align:center;padding:8px 6px;border-radius:10px;border:1px dashed var(--line2);color:var(--dim2);font-size:.82rem;font-weight:700}
+.shot.on{border:1px solid #1e7a58;background:#0f2e22;color:#5fe0ae;font-weight:800}
+.reg-msg{min-height:1.4em;font-size:.9rem;font-weight:700;color:var(--dim)}
+.reg-msg.warn{color:var(--amber)}
+.reg-msg.error{color:var(--red)}
+.reg-actions{display:flex;gap:8px;flex-wrap:wrap}
+@media (max-width:680px){.reg-grid{grid-template-columns:1fr}}
+
+/* Confirm dialog */
+.confirm-modal{z-index:1000}
+.confirm-card{width:min(460px,100%);background:linear-gradient(180deg,#1b1f27,#14171d);border:1px solid var(--line2);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:10px;box-shadow:0 24px 70px rgba(0,0,0,.6)}
+.confirm-card h3{margin:0;font-size:1.15rem;color:var(--gold2)}
+.confirm-card p{margin:0;white-space:pre-line;color:#d8d4ca;font-size:.96rem;line-height:1.55}
+.confirm-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:8px}
+
+/* Result overlay */
+.overlay{position:fixed;inset:0;z-index:800;background:rgba(5,7,9,.86);display:flex;align-items:center;justify-content:center;padding:clamp(12px,3vw,32px);backdrop-filter:blur(4px)}
+.result-card{width:min(720px,100%);border-radius:28px;border:2px solid #2fbf86;background:linear-gradient(165deg,#0e4d39,#0a3527 60%,#07261c);
+  padding:clamp(18px,3.6vh,32px) clamp(16px,4vw,36px);display:flex;flex-direction:column;align-items:center;text-align:center;
+  gap:clamp(5px,1.2vh,11px);box-shadow:0 30px 90px rgba(0,0,0,.7);overflow:hidden;position:relative;max-height:96dvh}
+#resultOverlay[data-kind="notice"] .result-card{border-color:var(--gold);background:linear-gradient(165deg,#4a3410,#33240b 60%,#221808)}
+.result-card.pop{animation:popIn .3s cubic-bezier(.2,1.3,.4,1)}
+@keyframes popIn{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
+.result-icon{width:clamp(60px,9vh,92px);height:clamp(60px,9vh,92px);border-radius:50%;background:var(--emerald);display:flex;align-items:center;justify-content:center;font-size:clamp(2rem,5vh,3rem);font-weight:900;color:#fff;box-shadow:0 0 0 8px rgba(47,208,142,.18);flex:0 0 auto}
+#resultOverlay[data-kind="notice"] .result-icon{background:var(--gold);color:#1a1408;box-shadow:0 0 0 8px rgba(212,168,75,.18)}
+.result-kicker{font-size:clamp(.92rem,2.1vh,1.12rem);font-weight:900;letter-spacing:.2em;color:#9af0cb}
+#resultOverlay[data-kind="notice"] .result-kicker{color:var(--gold2)}
+.result-name{font-size:clamp(1.9rem,7vw,3.3rem);font-weight:900;line-height:1.15;word-break:keep-all}
+.result-group{font-size:.95rem;color:#cfe9dd;font-weight:700}
+.result-time{font-size:clamp(1.45rem,4.3vw,2.25rem);font-weight:900;color:var(--gold2);font-variant-numeric:tabular-nums}
+.result-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,1.2vw,12px);width:100%;margin-top:4px}
+.result-stats.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.stat{background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:clamp(8px,1.5vh,14px) 6px}
+.stat-num{font-size:clamp(1.3rem,3.6vw,1.9rem);font-weight:900;color:var(--gold2);font-variant-numeric:tabular-nums}
+.stat-label{font-size:clamp(.7rem,1.5vh,.84rem);color:#bcd9cc;font-weight:700}
+.result-badge{font-size:clamp(.86rem,2vh,1.02rem);font-weight:900;padding:8px 16px;border-radius:999px;background:#3a2c0d;border:1px solid var(--amber);color:#ffd479;max-width:100%}
+.result-badge.danger{background:#3f1616;border-color:#c75050;color:#ffc0c0}
+.result-badge.warn{background:#3a2c0d;border-color:var(--amber);color:#ffd479}
+.result-method{font-size:clamp(.84rem,1.9vh,.98rem);color:#c9dad3;font-weight:700}
+.result-hint{font-size:.78rem;color:rgba(255,255,255,.5);margin-top:2px}
+.result-timer{position:absolute;left:0;right:0;bottom:0;height:6px;background:rgba(255,255,255,.1)}
+.result-timer i{display:block;height:100%;background:var(--gold);width:100%}
+@keyframes timerbar{from{width:100%}to{width:0%}}
+
+/* Extra confirm + picker */
+#extraOverlay{z-index:820}
+#pickerOverlay{z-index:830}
+.extra-card,.picker-card{width:min(560px,100%);background:linear-gradient(180deg,#1c212a,#14171d);border:2px solid var(--gold);border-radius:24px;padding:22px;display:flex;flex-direction:column;gap:12px;text-align:center;max-height:94dvh;overflow-y:auto}
+.extra-title{font-size:1.08rem;font-weight:900;color:var(--gold2);letter-spacing:.06em}
+.extra-name{font-size:clamp(1.6rem,5vw,2.4rem);font-weight:900}
+.extra-sub,.picker-sub{color:#d8d4ca;font-size:.96rem;margin:0}
+.extra-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#pickerList{display:flex;flex-direction:column;gap:8px;max-height:52dvh;overflow-y:auto}
+.pick-btn{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:72px;border-radius:16px;border:1px solid var(--line2);background:#1f2530;color:var(--text);padding:10px}
+.pick-btn:active{background:#2a3242}
+.pick-name{font-size:1.25rem;font-weight:900}
+.pick-sub{font-size:.8rem;color:var(--dim)}
+
+/* Toast */
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);max-width:min(92vw,560px);padding:12px 18px;border-radius:14px;
+  background:#1d2330;border:1px solid var(--line2);color:var(--text);font-weight:700;font-size:.95rem;z-index:1100;opacity:0;pointer-events:none;
+  transition:opacity .2s,transform .2s;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.success{border-color:#1e7a58;background:#10301f}
+.toast.error{border-color:#8a3232;background:#341718}
+.toast.info{border-color:var(--gold-dim);background:#241d0f}
+
+/* 좁은 화면(폰 세로): 관리 탭 4개를 한 줄에 */
+@media (max-width:640px){
+  .admin-tabs{padding:8px 8px 0;gap:4px}
+  .admin-tab{padding:0 8px;font-size:.8rem}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">제</div>
+      <div class="brand-text">
+        <div class="brand-name">무에타이 제왕회관</div>
+        <div class="brand-sub">출석 키오스크 · ATTENDANCE</div>
+      </div>
+    </div>
+    <div class="top-right">
+      <div class="clock">
+        <div id="clockTime">--:--:--</div>
+        <div id="clockDate"></div>
+      </div>
+      <button type="button" id="btnAdmin" class="btn-admin">⚙ 관장님 관리</button>
+    </div>
+  </header>
+
+  <main class="kiosk">
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab" id="tabFace" data-tab="face" role="tab" aria-selected="false">📷 얼굴 인식 출석</button>
+      <button type="button" class="tab active" id="tabCode" data-tab="code" role="tab" aria-selected="true">🔢 4자리 번호 출석</button>
+    </div>
+
+    <div id="fallbackNote" class="fallback-note" hidden>
+      <span id="fallbackNoteText"></span>
+      <button type="button" id="fallbackNoteClose" aria-label="안내 닫기">✕</button>
+    </div>
+
+    <!-- 얼굴 인식 패널 -->
+    <section class="panel" id="panel-face" hidden>
+      <div class="stage" id="faceStage">
+        <video id="kioskVideo" autoplay playsinline muted></video>
+        <div class="stage-placeholder" id="stagePlaceholder"><b>📷</b><span>카메라 화면</span></div>
+        <div class="oval" id="faceOval"></div>
+        <div class="status-pill" id="faceStatus" data-kind="busy"><span class="dot"></span><span id="faceStatusText">카메라 준비</span></div>
+      </div>
+      <div class="face-message" id="faceMessage" hidden></div>
+      <div class="face-actions">
+        <button type="button" class="btn ghost" id="btnFaceRetry" hidden>🔄 다시 시도</button>
+        <button type="button" class="btn emerald" id="btnFaceToCode" hidden>🔢 4자리 번호로 출석하기</button>
+      </div>
+      <div class="face-foot" id="faceFoot">얼굴이 잘 안 되면 <b>🔢 4자리 번호 출석</b>을 눌러 주세요.</div>
+    </section>
+
+    <!-- 4자리 번호 패널 -->
+    <section class="panel" id="panel-code">
+      <div class="code-layout">
+        <div class="code-display">
+          <div class="code-title">휴대폰 뒷자리 4자리를 눌러 주세요</div>
+          <div class="code-slots" id="codeSlots">
+            <div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div>
+          </div>
+          <div class="code-msg" id="codeMsg"></div>
+        </div>
+        <div class="keypad" id="keypad">
+          <button type="button" data-key="1">1</button>
+          <button type="button" data-key="2">2</button>
+          <button type="button" data-key="3">3</button>
+          <button type="button" data-key="4">4</button>
+          <button type="button" data-key="5">5</button>
+          <button type="button" data-key="6">6</button>
+          <button type="button" data-key="7">7</button>
+          <button type="button" data-key="8">8</button>
+          <button type="button" data-key="9">9</button>
+          <button type="button" data-key="del" class="key-fn">지우기</button>
+          <button type="button" data-key="0">0</button>
+          <button type="button" data-key="ok" class="key-ok">출석</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer-line">출석 키오스크 v1.0 · 🔒 모든 기록은 이 기기에만 저장됩니다 (서버 전송 없음)</footer>
+</div>
+
+<!-- ============ 출석 결과 오버레이 ============ -->
+<div id="resultOverlay" class="overlay" data-kind="success" hidden>
+  <div class="result-card pop" id="resultCard">
+    <div class="result-icon" id="resultIcon">✓</div>
+    <div class="result-kicker" id="resultKicker">출석 완료</div>
+    <div class="result-name" id="resultName"></div>
+    <div class="result-group" id="resultGroup" hidden></div>
+    <div class="result-time" id="resultTime"></div>
+    <div class="result-stats">
+      <div class="stat"><div class="stat-num" id="resultMonth">0회</div><div class="stat-label">이번 달</div></div>
+      <div class="stat"><div class="stat-num" id="resultTotal">0회</div><div class="stat-label">전체 출석</div></div>
+      <div class="stat" id="resultDaysWrap"><div class="stat-num" id="resultDays">-</div><div class="stat-label" id="resultDaysLabel">만료까지</div></div>
+    </div>
+    <div class="result-badge" id="resultBadge" hidden></div>
+    <div class="result-method" id="resultMethod"></div>
+    <div class="result-hint">화면을 누르면 닫힙니다 · 잠시 뒤 자동으로 닫혀요</div>
+    <div class="result-timer"><i id="resultTimerBar"></i></div>
+  </div>
+</div>
+
+<!-- ============ 오늘 이미 출석: 한 번 더 기록할까요? ============ -->
+<div id="extraOverlay" class="overlay" hidden>
+  <div class="extra-card">
+    <div class="extra-title">오늘 이미 출석했어요</div>
+    <div class="extra-name" id="extraName"></div>
+    <p class="extra-sub" id="extraSub"></p>
+    <div class="extra-actions">
+      <button type="button" class="btn ghost big" id="extraCancel">취소</button>
+      <button type="button" class="btn gold big" id="extraOk">추가로 기록</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 같은 뒷자리 회원 선택 ============ -->
+<div id="pickerOverlay" class="overlay" hidden>
+  <div class="picker-card">
+    <div class="extra-title">같은 번호를 쓰는 회원이 여러 명이에요</div>
+    <p class="picker-sub" id="pickerSub"></p>
+    <div id="pickerList"></div>
+    <button type="button" class="btn ghost big" id="pickerCancel">취소</button>
+  </div>
+</div>
+
+<!-- ============ 관장님 관리 모달 ============ -->
+<div id="adminModal" class="modal" hidden>
+  <div class="modal-card pin-mode" id="adminCard">
+    <div class="modal-head">
+      <div class="m-title">⚙ 관장님 관리</div>
+      <button type="button" class="btn sm ghost" id="btnAdminClose">✕ 닫기</button>
+    </div>
+
+    <div id="pinGate" class="pin-gate">
+      <p class="pin-msg" id="pinMsg"></p>
+      <div class="pin-dots" id="pinDots"><span class="pdot"></span><span class="pdot"></span><span class="pdot"></span><span class="pdot"></span></div>
+      <div class="pin-pad" id="pinPad">
+        <button type="button" data-pinkey="1">1</button>
+        <button type="button" data-pinkey="2">2</button>
+        <button type="button" data-pinkey="3">3</button>
+        <button type="button" data-pinkey="4">4</button>
+        <button type="button" data-pinkey="5">5</button>
+        <button type="button" data-pinkey="6">6</button>
+        <button type="button" data-pinkey="7">7</button>
+        <button type="button" data-pinkey="8">8</button>
+        <button type="button" data-pinkey="9">9</button>
+        <button type="button" data-pinkey="del" class="pin-fn">지우기</button>
+        <button type="button" data-pinkey="0">0</button>
+        <button type="button" data-pinkey="ok" class="pin-ok">열기</button>
+      </div>
+    </div>
+
+    <div id="adminBody" class="admin-wrap" hidden>
+      <nav class="admin-tabs">
+        <button type="button" class="admin-tab active" data-admin-tab="members">👥 수련생</button>
+        <button type="button" class="admin-tab" data-admin-tab="records">📋 출석 기록</button>
+        <button type="button" class="admin-tab" data-admin-tab="backup">💾 백업·정리</button>
+        <button type="button" class="admin-tab" data-admin-tab="settings">🔧 설정</button>
+      </nav>
+
+      <div class="modal-body" id="adminBodyScroll">
+        <!-- ===== 수련생 ===== -->
+        <section class="admin-section" id="adminSec-members" hidden>
+          <h3 class="sec-title" id="memberFormTitle">새 수련생 등록</h3>
+          <form id="memberForm" autocomplete="off">
+            <div class="form-grid">
+              <label class="field"><span>이름 *</span><input id="mfName" type="text" maxlength="20" placeholder="예: 홍길동" required></label>
+              <label class="field"><span>휴대폰 뒷자리 4자리 *</span><input id="mfCode" type="text" inputmode="numeric" maxlength="4" placeholder="예: 1234" required></label>
+              <label class="field"><span>소속·반 (선택)</span><input id="mfGroup" type="text" list="groupList" maxlength="20" placeholder="예: 일반부, 초등부">
+                <datalist id="groupList"><option value="일반부"></option><option value="초등부"></option><option value="중등부"></option><option value="선수부"></option><option value="취미부"></option></datalist>
+              </label>
+              <label class="field"><span>회원권 만료일 (선택)</span><input id="mfExpiry" type="date"></label>
+              <label class="field wide"><span>메모 (선택)</span><input id="mfMemo" type="text" maxlength="60" placeholder="예: 주 3회, 형제 등록"></label>
+              <label class="checkbox-line wide"><input id="mfConsent" type="checkbox"><span><b>생체정보(얼굴) 수집·이용에 동의합니다.</b> — 얼굴 등록에 필요합니다. 개인정보보호법상 얼굴 같은 생체정보는 <b>민감정보</b>라 <b>별도 동의</b>가 필요해요. 얼굴 정보는 이 기기에만 저장되고 밖으로 보내지 않습니다. (서면 동의서를 함께 받아 두시길 권합니다)</span></label>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn gold big" id="mfSave">수련생 저장</button>
+              <button type="button" class="btn ghost big" id="mfCancelEdit" hidden>수정 취소</button>
+            </div>
+          </form>
+          <div class="list-head"><h3 class="sec-title" style="margin:0">수련생 목록</h3><span id="memberListSummary" class="dim small"></span></div>
+          <div id="memberList" class="member-list"></div>
+        </section>
+
+        <!-- ===== 출석 기록 ===== -->
+        <section class="admin-section" id="adminSec-records" hidden>
+          <div class="rec-top">
+            <label class="field inline"><span>날짜</span><input type="date" id="recDate"></label>
+            <div class="rec-count" id="recCount"></div>
+          </div>
+          <div class="rec-add">
+            <select id="recAddMember" aria-label="수동 출석할 수련생"></select>
+            <button type="button" class="btn gold" id="recAddBtn">＋ 수동 출석 추가</button>
+          </div>
+          <div id="recList" class="rec-list"></div>
+          <div class="month-head"><h3 class="sec-title" id="monthTitle" style="margin:0">월별 현황</h3><span id="monthSummary" class="dim small"></span></div>
+          <div class="table-wrap"><table class="month-table" id="monthTable"></table></div>
+          <div id="orphanNote" class="dim small" hidden style="margin-top:8px"></div>
+        </section>
+
+        <!-- ===== 백업·정리 ===== -->
+        <section class="admin-section" id="adminSec-backup" hidden>
+          <div class="backup-grid">
+            <div class="bk-card">
+              <h4>📊 CSV 내보내기 (엑셀용)</h4>
+              <p>모든 출석 기록을 엑셀에서 바로 열 수 있는 CSV 파일로 저장합니다. (날짜, 시간, 이름, 뒷자리, 방법, 메모)</p>
+              <button type="button" class="btn gold big" id="btnCsv">⬇️ CSV 내보내기</button>
+            </div>
+            <div class="bk-card">
+              <h4>💾 JSON 백업 (폰 바꿀 때 필수)</h4>
+              <p>수련생·얼굴 정보·출석 기록·설정을 파일 하나에 모두 담아 저장합니다. 새 기기에서 복원하면 그대로 이어서 씁니다.</p>
+              <button type="button" class="btn gold big" id="btnJson">⬇️ JSON 백업 저장</button>
+            </div>
+            <div class="bk-card">
+              <h4>♻️ JSON 백업 복원</h4>
+              <p>이 앱에서 내보낸 JSON 백업 파일을 불러와 지금 데이터를 덮어씁니다.</p>
+              <label class="btn ghost big file-btn">⬆️ JSON 백업 불러오기<input type="file" id="importJson" accept=".json,application/json" hidden></label>
+            </div>
+            <div class="bk-card danger-zone">
+              <h4>🧹 정리</h4>
+              <p>샘플 삭제 · 출석 기록 전체 삭제 · 모든 데이터 초기화. 되돌릴 수 없으니 먼저 JSON 백업을 받아 두세요.</p>
+              <div class="form-actions" style="margin:0">
+                <button type="button" class="btn ghost" id="btnClearSamples">샘플 데이터 삭제</button>
+                <button type="button" class="btn danger-ghost" id="btnClearAttendance">출석 기록 전체 삭제</button>
+                <button type="button" class="btn danger-ghost" id="btnResetAll">모든 데이터 초기화</button>
+              </div>
+            </div>
+          </div>
+          <div id="storageInfo" class="storage-info"></div>
+        </section>
+
+        <!-- ===== 설정 ===== -->
+        <section class="admin-section" id="adminSec-settings" hidden>
+          <div class="set-grid">
+            <div class="set-card">
+              <h4>🔐 관리 PIN</h4>
+              <p class="small" id="pinHint"></p>
+              <div class="field-row">
+                <label class="field"><span>새 PIN (숫자 4자리)</span><input id="setPinNew" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"></label>
+                <label class="field"><span>새 PIN 확인</span><input id="setPinConfirm" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"></label>
+              </div>
+              <button type="button" class="btn gold" id="btnChangePin">PIN 변경</button>
+            </div>
+            <div class="set-card">
+              <h4>🔊 소리와 안내</h4>
+              <label class="switch-row"><input type="checkbox" id="setVoice"><span>출석하면 이름을 소리로 읽어 줍니다 (한국어 음성)</span></label>
+              <label class="switch-row"><input type="checkbox" id="setSound"><span>출석 완료 효과음 재생</span></label>
+              <label class="switch-row"><input type="checkbox" id="setMirror"><span>카메라 화면 좌우 반전 (거울처럼)</span></label>
+            </div>
+            <div class="set-card">
+              <h4>⏱ 중복 출석 막기</h4>
+              <p class="small">같은 회원이 이 시간(분) 안에 다시 찍으면 출석이 한 번만 기록돼요. 0으로 두면 바로 다시 찍을 수 있어요.</p>
+              <div class="range-row"><input id="setCooldown" type="number" min="0" max="180" step="1" inputmode="numeric" aria-label="중복 출석 막기 분"><span>분</span></div>
+            </div>
+            <div class="set-card">
+              <h4>🎯 얼굴 일치 기준</h4>
+              <p class="small">기본값 <b>0.50</b>. 숫자가 <b>작을수록 엄격</b>(본인만 인식), <b>클수록 관대</b>(조금 느슨하게 인식)합니다.</p>
+              <div class="range-row"><input id="setThreshold" type="range" min="0.40" max="0.60" step="0.01" aria-label="얼굴 일치 기준"><output id="setThresholdVal">0.50</output></div>
+              <div class="small" id="setThresholdNote"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 얼굴 등록 모달 ============ -->
+<div id="faceRegModal" class="modal" hidden>
+  <div class="modal-card reg-card">
+    <div class="modal-head">
+      <div>
+        <div class="m-title" id="faceRegTitle">📷 얼굴 등록</div>
+        <div class="dim small">얼굴 정보는 이 기기에만 저장되며 서버로 보내지 않습니다.</div>
+      </div>
+      <button type="button" class="btn sm ghost" id="btnRegClose">✕ 닫기</button>
+    </div>
+    <div class="modal-body reg-body">
+      <label class="consent-box"><input type="checkbox" id="faceRegConsent"><span><b>생체정보(얼굴) 수집·이용에 동의합니다.</b><br><span class="dim small">개인정보보호법상 얼굴 같은 생체정보는 민감정보라 <b>별도 동의</b>가 필요합니다. 서면 동의서를 함께 받아 두시길 권합니다. 얼굴 데이터(특징값)는 이 기기의 저장공간에만 보관되며 외부로 전송되지 않습니다.</span></span></label>
+      <div class="reg-grid">
+        <div class="reg-stage" id="regStage">
+          <video id="regVideo" autoplay playsinline muted></video>
+          <div class="stage-placeholder"><b>📷</b><span>카메라 화면</span></div>
+          <div class="oval"></div>
+          <div class="reg-status" id="regStatus" data-kind="busy">카메라 준비 중...</div>
+        </div>
+        <div class="reg-side">
+          <ol class="reg-steps" id="regSteps">
+            <li data-step="0">정면을 바라보고 <b>촬영</b>을 누르세요</li>
+            <li data-step="1">고개를 살짝 <b>왼쪽</b>으로 돌려 촬영</li>
+            <li data-step="2">고개를 살짝 <b>오른쪽</b>으로 돌려 촬영</li>
+          </ol>
+          <div class="reg-shots" id="regShots"></div>
+          <div class="reg-msg" id="regMsg"></div>
+          <div class="reg-actions">
+            <button type="button" class="btn gold big" id="btnRegCapture" disabled>📸 촬영</button>
+            <button type="button" class="btn ghost" id="btnRegReset" disabled>다시 찍기</button>
+            <button type="button" class="btn emerald big" id="btnRegSave" disabled>💾 얼굴 저장</button>
+          </div>
+          <div class="dim small">최소 1장, 권장 3장(정면·왼쪽·오른쪽). 안경은 쓴 채로 찍어 주세요.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 확인 대화상자 ============ -->
+<div id="confirmDialog" class="modal confirm-modal" hidden>
+  <div class="confirm-card">
+    <h3 id="confirmTitle">확인</h3>
+    <p id="confirmMessage"></p>
+    <div class="confirm-actions">
+      <button type="button" class="btn ghost big" id="confirmCancel">취소</button>
+      <button type="button" class="btn gold big" id="confirmOk">확인</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =====================================================================
+     0. 상수 · 유틸
+     ===================================================================== */
+  const APP_VERSION = '1.0';
+  const STORAGE_KEY = 'jewang_attendance_kiosk_v1';
+  const FACE_SOURCES = [
+    { lib: 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.min.js',
+      models: 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model' },
+    { lib: 'https://unpkg.com/@vladmandic/face-api@1.7.15/dist/face-api.js',
+      models: 'https://unpkg.com/@vladmandic/face-api@1.7.15/model' }
+  ];
+  const FACE_INTERVAL_MS = 700;
+  const RESULT_AUTO_CLOSE_MS = 4200;
+  const NOTICE_AUTO_CLOSE_MS = 3000;
+  const METHOD_LABEL = { face: '얼굴', code: '4자리', manual: '수동' };
+  const WEEK_KR = ['일', '월', '화', '수', '목', '금', '토'];
+
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const $$ = (sel, root) => Array.prototype.slice.call((root || document).querySelectorAll(sel));
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function uid() { return 'id' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function dateKey(d) { d = d || new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function hhmm(d) { d = d || new Date(); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+  function hhmmss(d) { d = d || new Date(); return hhmm(d) + ':' + pad2(d.getSeconds()); }
+  function todayKey() { return dateKey(new Date()); }
+  function addDaysKey(base, n) { return dateKey(new Date(base.getFullYear(), base.getMonth(), base.getDate() + n)); }
+  function parseDateKey(s) {
+    const p = String(s || '').split('-').map(Number);
+    if (p.length !== 3 || p.some(isNaN)) return null;
+    return new Date(p[0], p[1] - 1, p[2]);
+  }
+  function daysUntil(dateStr) {
+    const exp = parseDateKey(dateStr);
+    if (!exp) return null;
+    const n = new Date();
+    const today = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+    return Math.round((exp - today) / 86400000);
+  }
+  function fmtDateKR(dateStr) {
+    const d = parseDateKey(dateStr);
+    if (!d) return dateStr || '';
+    return d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + WEEK_KR[d.getDay()] + ')';
+  }
+  function cleanName(name) { return String(name || '').replace(/\s*\(\s*샘플\s*\)\s*/g, '').trim(); }
+  function roundDescriptor(arr) {
+    const out = new Array(128);
+    for (let i = 0; i < 128; i++) out[i] = Math.round(Number(arr[i]) * 10000) / 10000;
+    return out;
+  }
+  function euclidean(a, b) {
+    let s = 0;
+    for (let i = 0; i < 128; i++) { const d = a[i] - b[i]; s += d * d; }
+    return Math.sqrt(s);
+  }
+  function sortedByTs(arr) { return arr.slice().sort(function (a, b) { return a.ts - b.ts; }); }
+
+  /* =====================================================================
+     1. 상태 (localStorage 전용 · 외부 전송 없음)
+     ===================================================================== */
+  let state = null;
+
+  function defaultSettings() {
+    return { adminPin: '0000', voice: true, sound: true, cooldownMin: 10, threshold: 0.50, mirror: true };
+  }
+  function makeSampleMember(name, code4, group, expiry, memo) {
+    return {
+      id: uid(), name: name, code4: code4, group: group, memo: memo, expiry: expiry,
+      biometricConsent: false, faceDescriptors: [], faceRegisteredAt: null, sample: true,
+      createdAt: new Date().toISOString()
+    };
+  }
+  function freshState() {
+    const now = new Date();
+    return {
+      version: 1,
+      createdAt: now.toISOString(),
+      members: [
+        makeSampleMember('홍길동 (샘플)', '1111', '일반부', '', '샘플 데이터입니다. 관장님 관리 → 백업·정리 → 샘플 데이터 삭제로 지울 수 있어요.'),
+        makeSampleMember('김영희 (샘플)', '2222', '초등부', addDaysKey(now, 5), '회원권 만료 임박(D-5) 알림을 확인하는 샘플입니다.'),
+        makeSampleMember('박철수 (샘플)', '3333', '일반부', addDaysKey(now, 40), '샘플 데이터입니다.')
+      ],
+      attendance: [],
+      settings: defaultSettings()
+    };
+  }
+  function normalizeMember(m) {
+    m = (m && typeof m === 'object') ? m : {};
+    const descs = Array.isArray(m.faceDescriptors) ? m.faceDescriptors.filter(function (d) {
+      return Array.isArray(d) && d.length === 128 && d.every(function (n) { return typeof n === 'number' && isFinite(n); });
+    }).map(function (d) { return d.slice(0, 128); }) : [];
+    return {
+      id: String(m.id || uid()),
+      name: String(m.name || '이름 없음'),
+      code4: String(m.code4 || '').replace(/\D/g, '').slice(-4),
+      group: String(m.group || ''),
+      memo: String(m.memo || ''),
+      expiry: /^\d{4}-\d{2}-\d{2}$/.test(String(m.expiry || '')) ? String(m.expiry) : '',
+      biometricConsent: !!m.biometricConsent,
+      faceDescriptors: descs,
+      faceRegisteredAt: m.faceRegisteredAt || null,
+      sample: !!m.sample,
+      createdAt: m.createdAt || new Date().toISOString()
+    };
+  }
+  function normalizeState(s) {
+    s = (s && typeof s === 'object') ? s : {};
+    const out = {
+      version: 1,
+      createdAt: s.createdAt || new Date().toISOString(),
+      members: Array.isArray(s.members) ? s.members.map(normalizeMember) : [],
+      attendance: Array.isArray(s.attendance) ? s.attendance.filter(function (a) { return a && typeof a === 'object'; }).map(function (a) {
+        const d = parseDateKey(a.date);
+        return {
+          id: String(a.id || uid()),
+          memberId: String(a.memberId || ''),
+          name: String(a.name || ''),
+          code4: String(a.code4 || ''),
+          date: String(a.date || '').slice(0, 10),
+          time: String(a.time || '00:00:00'),
+          hhmm: String(a.hhmm || String(a.time || '00:00').slice(0, 5)),
+          ts: Number(a.ts) || (d ? d.getTime() : Date.now()),
+          method: ['face', 'code', 'manual'].indexOf(a.method) >= 0 ? a.method : 'manual',
+          memo: String(a.memo || '')
+        };
+      }) : [],
+      settings: Object.assign(defaultSettings(), (s.settings && typeof s.settings === 'object') ? s.settings : {})
+    };
+    const st = out.settings;
+    st.adminPin = /^\d{4}$/.test(String(st.adminPin)) ? String(st.adminPin) : '0000';
+    st.voice = !!st.voice; st.sound = !!st.sound; st.mirror = !!st.mirror;
+    let cd = Math.round(Number(st.cooldownMin));
+    if (isNaN(cd)) cd = 10;
+    st.cooldownMin = Math.max(0, Math.min(180, cd));
+    let th = Number(st.threshold);
+    if (isNaN(th)) th = 0.5;
+    st.threshold = Math.round(Math.max(0.35, Math.min(0.65, th)) * 100) / 100;
+    return out;
+  }
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); return true; }
+    catch (e) {
+      console.warn('[state] save failed', e);
+      toast('저장 공간이 부족해요. 백업 후 불러오지 않는 기록을 정리해 주세요.', 'error');
+      return false;
+    }
+  }
+
+  /* =====================================================================
+     2. 토스트 · 확인 대화상자
+     ===================================================================== */
+  let toastTimer = null;
+  function toast(msg, kind) {
+    const el = $('#toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.className = 'toast show ' + (kind || 'info');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.className = 'toast'; }, 3400);
+  }
+
+  let confirmResolver = null;
+  function askConfirm(opts) {
+    return new Promise(function (resolve) {
+      confirmResolver = resolve;
+      $('#confirmTitle').textContent = opts.title || '확인';
+      $('#confirmMessage').textContent = opts.message || '';
+      const ok = $('#confirmOk'), cancel = $('#confirmCancel');
+      ok.textContent = opts.okLabel || '확인';
+      cancel.textContent = opts.cancelLabel || '취소';
+      ok.classList.toggle('danger', !!opts.danger);
+      $('#confirmDialog').hidden = false;
+    });
+  }
+  function resolveConfirm(v) {
+    $('#confirmDialog').hidden = true;
+    const r = confirmResolver; confirmResolver = null;
+    if (r) r(v);
+  }
+
+  /* =====================================================================
+     3. 효과음 (Web Audio) · 한국어 TTS
+     ===================================================================== */
+  let audioCtx = null;
+  function getAudioCtx() {
+    try {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === 'suspended') { audioCtx.resume().catch(function () {}); }
+      return audioCtx;
+    } catch (e) { return null; }
+  }
+  function tone(ctx, freq, start, dur, vol, type) {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, start);
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.exponentialRampToValueAtTime(vol, start + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(start); o.stop(start + dur + 0.05);
+  }
+  function playSuccessChime() {
+    if (!state || !state.settings.sound) return;
+    const ctx = getAudioCtx(); if (!ctx) return;
+    try {
+      const t = ctx.currentTime + 0.02;
+      [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { tone(ctx, f, t + i * 0.085, 0.34, 0.18, 'sine'); });
+    } catch (e) {}
+  }
+  function playSoftChime() {
+    if (!state || !state.settings.sound) return;
+    const ctx = getAudioCtx(); if (!ctx) return;
+    try {
+      const t = ctx.currentTime + 0.02;
+      tone(ctx, 493.88, t, 0.22, 0.14, 'sine');
+      tone(ctx, 392.0, t + 0.16, 0.3, 0.14, 'sine');
+    } catch (e) {}
+  }
+  function playErrorBeep() {
+    if (!state || !state.settings.sound) return;
+    const ctx = getAudioCtx(); if (!ctx) return;
+    try {
+      const t = ctx.currentTime + 0.02;
+      tone(ctx, 196, t, 0.16, 0.12, 'square');
+      tone(ctx, 147, t + 0.16, 0.22, 0.12, 'square');
+    } catch (e) {}
+  }
+  function speakCheckin(member) {
+    if (!state || !state.settings.voice) return;
+    try {
+      if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return;
+      const name = cleanName(member.name);
+      const u = new SpeechSynthesisUtterance(name + '님, 출석 완료되었습니다!');
+      u.lang = 'ko-KR'; u.rate = 1; u.pitch = 1; u.volume = 1;
+      const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+      const ko = voices.filter(function (v) { return /^ko/i.test(v.lang || ''); })[0];
+      if (ko) u.voice = ko;
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  /* =====================================================================
+     4. 시계
+     ===================================================================== */
+  function tickClock() {
+    const now = new Date();
+    const t = hhmmss(now);
+    const ct = $('#clockTime');
+    if (ct && ct.textContent !== t) {
+      ct.textContent = t;
+      $('#clockDate').textContent = now.getFullYear() + '년 ' + (now.getMonth() + 1) + '월 ' + now.getDate() + '일 (' + WEEK_KR[now.getDay()] + ')';
+    }
+  }
+
+  /* =====================================================================
+     5. 얼굴 인식 엔진 (face-api.js CDN · 실패 시 4자리 번호로 자동 전환)
+     ===================================================================== */
+  let faceLibSource = null;
+  const face = {
+    libState: 'idle',      // idle | loading | ready | failed
+    modelsState: 'idle',   // idle | loading | ready | failed
+    stream: null,
+    generation: 0,
+    loopOn: false,
+    loopTimer: null,
+    busy: false,
+    statusKind: 'busy',
+    statusText: '카메라 준비',
+    detected: false,
+    failReason: null,
+    suppress: {},
+    keepDoneUntil: 0,
+    _libPromise: null,
+    _modelPromise: null
+  };
+  let fallbackReason = null;
+
+  const FALLBACK_TEXT = {
+    file: '파일로 열어서 카메라를 쓸 수 없어요 · 4자리 번호로 출석됩니다 (얼굴 인식은 https 주소에서)',
+    insecure: '이 주소(http)에서는 카메라를 쓸 수 없어요. 4자리 번호로 출석됩니다. (https 주소에서 얼굴 인식이 켜져요)',
+    nocamapi: '이 브라우저에서는 카메라를 쓸 수 없어요. 4자리 번호로 출석됩니다.',
+    'no-faces': '아직 등록된 얼굴이 없어요. 4자리 번호로 출석됩니다. (관장님 관리 → 수련생 → 📷 얼굴 등록)',
+    'camera-denied': '카메라 권한이 허용되지 않아 4자리 번호 출석으로 바꿨어요.',
+    'camera-notfound': '카메라를 찾을 수 없어 4자리 번호 출석으로 바꿨어요.',
+    'camera-busy': '카메라를 켤 수 없어 4자리 번호 출석으로 바꿨어요.',
+    'camera-error': '카메라를 켜지 못해 4자리 번호 출석으로 바꿨어요.',
+    'lib-fail': '얼굴 인식 프로그램을 불러오지 못해 4자리 번호 출석으로 바꿨어요. (인터넷 연결을 확인해 주세요)',
+    'model-fail': '얼굴 인식 모델을 불러오지 못해 4자리 번호 출석으로 바꿨어요. (인터넷 연결을 확인해 주세요)',
+    generic: '얼굴 인식을 쓸 수 없어 4자리 번호 출석으로 바꿨어요.'
+  };
+  const FACE_DETAIL = {
+    file: { title: '지금은 파일로 열려 있어요', msg: '안드로이드 Chrome은 내 저장소에서 연 파일(파일 주소)의 카메라를 막아 두었어요. 4자리 번호 출석은 지금 바로 됩니다.<br>얼굴 인식을 쓰려면 이 파일을 <b>https:// 주소</b>로 올려서 여세요. (README_설치안내.md 참고)' },
+    insecure: { title: 'http 주소에서는 카메라를 쓸 수 없어요', msg: '카메라는 https:// 주소에서만 켜집니다. 지금은 4자리 번호로 출석해 주세요.' },
+    nocamapi: { title: '이 브라우저에서는 카메라를 못 써요', msg: 'Chrome 최신 버전에서 다시 열어 주세요. 지금은 4자리 번호로 출석해 주세요.' },
+    'no-faces': { title: '등록된 얼굴이 없습니다', msg: '관장님 관리 → 수련생 → 📷 얼굴 등록을 하면 얼굴 인식 출석이 켜져요.<br>지금은 <b>4자리 번호</b>를 눌러 출석해 주세요.' },
+    'camera-denied': { title: '카메라 권한이 필요해요', msg: 'Chrome 주소창 왼쪽 자물쇠(또는 ⓘ) → 권한 → <b>카메라 허용</b>으로 바꾼 뒤 <b>다시 시도</b>를 눌러 주세요.<br>지금은 4자리 번호로 출석해 주세요.' },
+    'camera-notfound': { title: '카메라를 찾을 수 없어요', msg: '이 기기에 앞쪽 카메라가 없거나 카메라가 꺼져 있어요. 지금은 4자리 번호로 출석해 주세요.' },
+    'camera-busy': { title: '카메라가 다른 앱에서 쓰이고 있어요', msg: '다른 앱(카메라·영상통화 등)을 닫고 <b>다시 시도</b>를 눌러 주세요. 지금은 4자리 번호로 출석해 주세요.' },
+    'camera-error': { title: '카메라를 켜지 못했어요', msg: '잠시 후 <b>다시 시도</b>를 눌러 주세요. 지금은 4자리 번호로 출석해 주세요.' },
+    'lib-fail': { title: '얼굴 인식 프로그램을 불러오지 못했어요', msg: '인터넷 연결을 확인하고 <b>다시 시도</b>를 눌러 주세요. (처음 한 번만 내려받으면 됩니다)<br>지금은 4자리 번호로 출석해 주세요.' },
+    'model-fail': { title: '얼굴 인식 모델을 불러오지 못했어요', msg: '인터넷 연결을 확인하고 <b>다시 시도</b>를 눌러 주세요.<br>지금은 4자리 번호로 출석해 주세요.' }
+  };
+  const RETRYABLE = ['camera-denied', 'camera-notfound', 'camera-busy', 'camera-error', 'lib-fail', 'model-fail', 'no-faces'];
+
+  function faceEnvCheck() {
+    if (location.protocol === 'file:' || location.protocol === 'content:') return 'file';
+    if (!window.isSecureContext) return 'insecure';
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') return 'nocamapi';
+    return null;
+  }
+  function hasFaceMembers() {
+    return state.members.some(function (m) {
+      return m.biometricConsent && Array.isArray(m.faceDescriptors) && m.faceDescriptors.length > 0;
+    });
+  }
+  function faceMemberCount() {
+    return state.members.filter(function (m) {
+      return m.biometricConsent && m.faceDescriptors && m.faceDescriptors.length > 0;
+    }).length;
+  }
+  function setFaceStatus(kind, text) {
+    face.statusKind = kind; face.statusText = text;
+    const pill = $('#faceStatus');
+    if (pill) pill.dataset.kind = kind;
+    const t = $('#faceStatusText');
+    if (t) t.textContent = text;
+  }
+  function setFaceDetected(on) {
+    if (face.detected === on) return;
+    face.detected = on;
+    $('#faceStage').classList.toggle('detected', on);
+  }
+  function setFacePanelMessage(reason) {
+    const box = $('#faceMessage');
+    if (!reason || !FACE_DETAIL[reason]) {
+      box.hidden = true; box.innerHTML = '';
+      $('#btnFaceRetry').hidden = true;
+      $('#btnFaceToCode').hidden = true;
+      $('#faceFoot').hidden = false;
+      return;
+    }
+    const d = FACE_DETAIL[reason];
+    box.hidden = false;
+    box.innerHTML = '<div class="fm-title">' + esc(d.title) + '</div><div class="fm-text">' + d.msg + '</div>';
+    $('#btnFaceRetry').hidden = RETRYABLE.indexOf(reason) < 0;
+    $('#btnFaceToCode').hidden = false;
+    $('#faceFoot').hidden = true;
+  }
+  function showFaceFailure(reason, opts) {
+    opts = opts || {};
+    face.failReason = reason;
+    const kindMap = { 'no-faces': 'warn', file: 'warn', insecure: 'warn', nocamapi: 'warn' };
+    const title = (reason === 'no-faces')
+      ? '등록된 얼굴이 없습니다 → 4자리 번호를 눌러주세요'
+      : (FACE_DETAIL[reason] ? FACE_DETAIL[reason].title : '얼굴 인식 사용 불가');
+    setFaceStatus(kindMap[reason] || 'err', title);
+    setFacePanelMessage(reason);
+    setFaceDetected(false);
+    showFallbackNote(reason);
+    highlightCodeTab();
+    if (opts.autoSwitch && activeTab === 'face') setActiveTab('code', { auto: true });
+  }
+  function showFallbackNote(reason) {
+    fallbackReason = reason;
+    $('#fallbackNoteText').textContent = FALLBACK_TEXT[reason] || FALLBACK_TEXT.generic;
+    $('#fallbackNote').hidden = false;
+  }
+  function hideFallbackNote() { $('#fallbackNote').hidden = true; fallbackReason = null; }
+  let highlightTimer = null;
+  function highlightCodeTab() {
+    const t = $('#tabCode');
+    t.classList.add('highlight');
+    clearTimeout(highlightTimer);
+    highlightTimer = setTimeout(function () { t.classList.remove('highlight'); }, 9000);
+  }
+  function clearCodeHighlight() {
+    clearTimeout(highlightTimer);
+    $('#tabCode').classList.remove('highlight');
+  }
+
+  function cameraErrorReason(err) {
+    const n = (err && err.name) || '';
+    if (n === 'NotAllowedError' || n === 'PermissionDeniedError' || n === 'SecurityError') return 'camera-denied';
+    if (n === 'NotFoundError' || n === 'DevicesNotFoundError' || n === 'OverconstrainedError' || n === 'ConstraintNotSatisfiedError') return 'camera-notfound';
+    if (n === 'NotReadableError' || n === 'TrackStartError') return 'camera-busy';
+    return 'camera-error';
+  }
+  function videoReady(v) { return !!v && v.readyState >= 2 && v.videoWidth > 0 && !v.paused; }
+
+  function loadScriptOnce(src, timeoutMs) {
+    return new Promise(function (resolve, reject) {
+      let done = false;
+      const s = document.createElement('script');
+      s.src = src; s.async = true;
+      let timer = null;
+      function finish(ok, err) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        s.onload = null; s.onerror = null;
+        if (ok) resolve(); else { try { s.remove(); } catch (e) {} reject(err || new Error('script load failed')); }
+      }
+      timer = setTimeout(function () { finish(false, new Error('timeout')); }, timeoutMs || 30000);
+      s.onload = function () { finish(true); };
+      s.onerror = function () { finish(false, new Error('network error')); };
+      document.head.appendChild(s);
+    });
+  }
+  function ensureFaceLib() {
+    if (window.faceapi) {
+      if (!faceLibSource) faceLibSource = FACE_SOURCES[0];
+      face.libState = 'ready';
+      return Promise.resolve(faceLibSource);
+    }
+    if (face._libPromise) return face._libPromise;
+    face.libState = 'loading';
+    face._libPromise = (async function () {
+      for (let i = 0; i < FACE_SOURCES.length; i++) {
+        const src = FACE_SOURCES[i];
+        try {
+          await loadScriptOnce(src.lib, 30000);
+          if (window.faceapi) { faceLibSource = src; face.libState = 'ready'; return src; }
+          console.warn('[face] global faceapi missing after loading', src.lib);
+        } catch (e) {
+          console.warn('[face] library source failed:', src.lib, e && e.message);
+        }
+      }
+      face.libState = 'failed';
+      throw new Error('face-api library failed to load');
+    })();
+    return face._libPromise.then(function (r) { face._libPromise = null; return r; },
+      function (e) { face._libPromise = null; throw e; });
+  }
+  function ensureFaceModels() {
+    if (window.faceapi && face.modelsState === 'ready') return Promise.resolve();
+    if (face._modelPromise) return face._modelPromise;
+    face.modelsState = 'loading';
+    face._modelPromise = (async function () {
+      const src = await ensureFaceLib();
+      const nets = window.faceapi.nets;
+      const jobs = [];
+      if (!nets.tinyFaceDetector.isLoaded) jobs.push(nets.tinyFaceDetector.loadFromUri(src.models));
+      if (!nets.faceLandmark68Net.isLoaded) jobs.push(nets.faceLandmark68Net.loadFromUri(src.models));
+      if (!nets.faceRecognitionNet.isLoaded) jobs.push(nets.faceRecognitionNet.loadFromUri(src.models));
+      await Promise.all(jobs);
+      face.modelsState = 'ready';
+    })();
+    return face._modelPromise.then(function (r) { face._modelPromise = null; return r; },
+      function (e) { face.modelsState = 'failed'; face._modelPromise = null; throw e; });
+  }
+
+  function stopFaceEngine() {
+    face.loopOn = false;
+    face.generation++;
+    clearTimeout(face.loopTimer); face.loopTimer = null;
+    face.busy = false;
+    if (face.stream) {
+      try { face.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+      face.stream = null;
+    }
+    const v = $('#kioskVideo');
+    if (v) { try { v.pause(); } catch (e) {} try { v.srcObject = null; } catch (e) {} }
+    const st = $('#faceStage');
+    if (st) st.classList.remove('has-video');
+    setFaceDetected(false);
+  }
+
+  async function startFaceEngine(opts) {
+    opts = opts || {};
+    const autoFallback = opts.autoFallback !== false;
+    const gen = ++face.generation;
+    face.loopOn = false;
+    clearTimeout(face.loopTimer); face.loopTimer = null;
+    face.failReason = null;
+
+    const envErr = faceEnvCheck();
+    if (envErr) { showFaceFailure(envErr, { autoSwitch: autoFallback }); return; }
+
+    setFacePanelMessage(null);
+    setFaceStatus('busy', '카메라 준비 중...');
+    $('#faceStage').classList.remove('has-video');
+
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+    } catch (err) {
+      if (gen !== face.generation) return;
+      console.warn('[face] camera error', err && err.name, err && err.message);
+      showFaceFailure(cameraErrorReason(err), { autoSwitch: autoFallback });
+      return;
+    }
+    if (gen !== face.generation) { try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} return; }
+    face.stream = stream;
+    const video = $('#kioskVideo');
+    try { video.srcObject = stream; await video.play(); } catch (e) { console.warn('[face] video.play', e); }
+    if (gen !== face.generation) return;
+    $('#faceStage').classList.add('has-video');
+
+    if (face.libState !== 'ready') {
+      setFaceStatus('busy', '얼굴 인식 준비 중...');
+      try { await ensureFaceLib(); } catch (e) {
+        if (gen !== face.generation) return;
+        showFaceFailure('lib-fail', { autoSwitch: autoFallback }); return;
+      }
+      if (gen !== face.generation) return;
+    }
+    if (face.modelsState !== 'ready') {
+      setFaceStatus('busy', '모델 불러오는 중...');
+      try { await ensureFaceModels(); } catch (e) {
+        if (gen !== face.generation) return;
+        showFaceFailure('model-fail', { autoSwitch: autoFallback }); return;
+      }
+      if (gen !== face.generation) return;
+    }
+    if (!hasFaceMembers()) { showFaceFailure('no-faces', { autoSwitch: autoFallback }); return; }
+
+    setFacePanelMessage(null);
+    setFaceStatus('ok', '얼굴을 타원 안에 맞춰주세요');
+    face.loopOn = true;
+    face.busy = false;
+    scheduleFaceTick(gen, 0);
+  }
+  function scheduleFaceTick(gen, delay) {
+    clearTimeout(face.loopTimer);
+    face.loopTimer = setTimeout(function () { faceTick(gen); }, delay);
+  }
+  function findBestMatch(descriptor) {
+    const threshold = Number(state.settings.threshold) || 0.5;
+    let best = null;
+    for (let i = 0; i < state.members.length; i++) {
+      const m = state.members[i];
+      if (!m.biometricConsent || !m.faceDescriptors || !m.faceDescriptors.length) continue;
+      let min = Infinity;
+      for (let j = 0; j < m.faceDescriptors.length; j++) {
+        const dist = euclidean(descriptor, m.faceDescriptors[j]);
+        if (dist < min) min = dist;
+      }
+      if (min <= threshold && (!best || min < best.distance)) best = { member: m, distance: min };
+    }
+    return best;
+  }
+  async function faceTick(gen) {
+    if (gen !== face.generation || !face.loopOn) return;
+    if (document.hidden || activeTab !== 'face' || isOverlayOpen()) { scheduleFaceTick(gen, 350); return; }
+    const video = $('#kioskVideo');
+    if (!videoReady(video)) { scheduleFaceTick(gen, 250); return; }
+    if (face.busy) { scheduleFaceTick(gen, 250); return; }
+    if (!window.faceapi) { scheduleFaceTick(gen, 400); return; }
+
+    face.busy = true;
+    const t0 = (window.performance && performance.now) ? performance.now() : Date.now();
+    let det = null;
+    try {
+      const options = new window.faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.45 });
+      det = await window.faceapi.detectSingleFace(video, options).withFaceLandmarks().withFaceDescriptor();
+    } catch (e) { console.warn('[face] detect error', e && e.message); }
+    face.busy = false;
+    if (gen !== face.generation || !face.loopOn) return;
+
+    const t1 = (window.performance && performance.now) ? performance.now() : Date.now();
+    const elapsed = t1 - t0;
+    const nextDelay = Math.max(120, FACE_INTERVAL_MS - elapsed);
+
+    if (!det || !det.descriptor) {
+      setFaceDetected(false);
+      if (Date.now() > face.keepDoneUntil) setFaceStatus('ok', '얼굴을 타원 안에 맞춰주세요');
+      scheduleFaceTick(gen, nextDelay);
+      return;
+    }
+    setFaceDetected(true);
+    const result = findBestMatch(det.descriptor);
+    if (!result) {
+      setFaceStatus('nomatch', '등록된 얼굴과 달라요 · 4자리 번호를 눌러주세요');
+      scheduleFaceTick(gen, nextDelay);
+      return;
+    }
+    attemptCheckIn(result.member, 'face');
+    scheduleFaceTick(gen, Math.max(nextDelay, 500));
+  }
+
+  /* =====================================================================
+     6. 탭 전환
+     ===================================================================== */
+  let activeTab = 'code';
+
+  function updateTabsUI() {
+    $$('.tab').forEach(function (b) {
+      const on = b.dataset.tab === activeTab;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    $('#panel-face').hidden = activeTab !== 'face';
+    $('#panel-code').hidden = activeTab !== 'code';
+  }
+  function isOverlayOpen() {
+    return !$('#resultOverlay').hidden || !$('#extraOverlay').hidden || !$('#pickerOverlay').hidden ||
+      !$('#adminModal').hidden || !$('#faceRegModal').hidden || !$('#confirmDialog').hidden;
+  }
+  function ensureFaceRunning() {
+    if (activeTab !== 'face') return;
+    startFaceEngine({ autoFallback: false });
+  }
+  function setActiveTab(tab, opts) {
+    opts = opts || {};
+    if (tab === activeTab) {
+      if (tab === 'face' && face.failReason) ensureFaceRunning();
+      return;
+    }
+    activeTab = tab;
+    updateTabsUI();
+    if (!opts.auto) clearCodeHighlight();
+    if (tab === 'face') {
+      ensureFaceRunning();
+    } else {
+      stopFaceEngine();
+    }
+  }
+
+  /* =====================================================================
+     7. 출석 처리 (중복 방지 · 성공 오버레이 · 추가 확인)
+     ===================================================================== */
+  let resultTimer = null;
+  let extraCtx = null;
+  let pickerCtx = null;
+
+  function recordsFor(memberId, dateStr) {
+    return state.attendance.filter(function (a) { return a.memberId === memberId && a.date === dateStr; });
+  }
+
+  function attemptCheckIn(member, method) {
+    const now = Date.now();
+    const today = todayKey();
+    const recs = sortedByTs(recordsFor(member.id, today));
+    const last = recs[recs.length - 1];
+    const cooldownMs = Math.max(0, Number(state.settings.cooldownMin) || 0) * 60000;
+
+    if (method === 'face' && (face.suppress[member.id] || 0) > now) return { status: 'suppressed' };
+
+    if (last && cooldownMs > 0 && (now - last.ts) < cooldownMs) {
+      if (method === 'face') {
+        face.keepDoneUntil = Date.now() + 8000;
+        setFaceStatus('done', cleanName(member.name) + '님은 이미 출석했어요 (' + last.hhmm + ')');
+      } else {
+        showNoticeOverlay(member, last);
+      }
+      return { status: 'cooldown' };
+    }
+    if (recs.length > 0) {
+      openExtraConfirm(member, method, recs);
+      return { status: 'ask-extra' };
+    }
+    completeCheckIn(member, method, '');
+    return { status: 'ok' };
+  }
+
+  function completeCheckIn(member, method, memo) {
+    const now = new Date();
+    const rec = {
+      id: uid(), memberId: member.id, name: member.name, code4: member.code4,
+      date: dateKey(now), time: hhmmss(now), hhmm: hhmm(now), ts: now.getTime(),
+      method: method, memo: memo || ''
+    };
+    state.attendance.push(rec);
+    saveState();
+    showSuccessOverlay(member, rec, method, { extra: !!memo });
+    playSuccessChime();
+    speakCheckin(member);
+    if (!$('#adminModal').hidden && adminUnlocked) refreshAdminData();
+    return rec;
+  }
+
+  function restartTimerBar(ms) {
+    const bar = $('#resultTimerBar');
+    if (!bar) return;
+    bar.style.animation = 'none';
+    void bar.offsetWidth;
+    bar.style.animation = 'timerbar ' + ms + 'ms linear forwards';
+  }
+  function showSuccessOverlay(member, rec, method, opts) {
+    opts = opts || {};
+    const month = rec.date.slice(0, 7);
+    const mine = state.attendance.filter(function (a) { return a.memberId === member.id; });
+    const monthCount = mine.filter(function (a) { return a.date.slice(0, 7) === month; }).length;
+    const totalCount = mine.length;
+    const days = daysUntil(member.expiry);
+    const ov = $('#resultOverlay');
+    ov.dataset.kind = 'success';
+    $('#resultIcon').textContent = '✓';
+    $('#resultKicker').textContent = opts.extra ? '추가 출석 완료' : '출석 완료';
+    $('#resultName').textContent = member.name;
+    $('#resultTime').textContent = rec.time;
+    $('#resultMonth').textContent = monthCount + '회';
+    $('#resultTotal').textContent = totalCount + '회';
+    const daysWrap = $('#resultDaysWrap');
+    const badge = $('#resultBadge');
+    $('.result-stats').classList.toggle('two', days === null);
+    if (days === null) {
+      daysWrap.hidden = true;
+      badge.hidden = true;
+    } else {
+      daysWrap.hidden = false;
+      $('#resultDays').textContent = days >= 0 ? ('D-' + days) : ('D+' + (-days));
+      $('#resultDaysLabel').textContent = days >= 0 ? '만료까지' : '만료 지남';
+      if (days <= 7) {
+        badge.hidden = false;
+        badge.className = 'result-badge ' + (days < 0 ? 'danger' : 'warn');
+        badge.textContent = days < 0
+          ? ('⚠ 회원권 기간이 지났어요 · D+' + (-days) + '일 (' + member.expiry + ' 만료)')
+          : (days === 0 ? ('⚠ 오늘 회원권이 만료돼요 (' + member.expiry + ')')
+            : ('⚠ 회원권 만료까지 D-' + days + ' (' + member.expiry + '까지)'));
+      } else { badge.hidden = true; }
+    }
+    $('#resultMethod').textContent = (method === 'face' ? '📷 얼굴 인식' : (method === 'code' ? '🔢 4자리 번호' : '✍️ 수동')) + ' 출석' + (rec.memo ? ' · ' + rec.memo : '');
+    const g = $('#resultGroup');
+    g.textContent = member.group || '';
+    g.hidden = !member.group;
+    ov.hidden = false;
+    const card = $('#resultCard');
+    card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
+    restartTimerBar(RESULT_AUTO_CLOSE_MS);
+    clearTimeout(resultTimer);
+    resultTimer = setTimeout(closeResultOverlay, RESULT_AUTO_CLOSE_MS);
+  }
+  function showNoticeOverlay(member, last) {
+    const ov = $('#resultOverlay');
+    ov.dataset.kind = 'notice';
+    $('#resultIcon').textContent = '!';
+    $('#resultKicker').textContent = '이미 출석 완료';
+    $('#resultName').textContent = member.name;
+    $('#resultTime').textContent = last.hhmm + ' 출석';
+    const month = todayKey().slice(0, 7);
+    const mine = state.attendance.filter(function (a) { return a.memberId === member.id; });
+    $('#resultMonth').textContent = mine.filter(function (a) { return a.date.slice(0, 7) === month; }).length + '회';
+    $('#resultTotal').textContent = mine.length + '회';
+    $('#resultDaysWrap').hidden = true;
+    $('.result-stats').classList.add('two');
+    const badge = $('#resultBadge');
+    badge.hidden = false;
+    badge.className = 'result-badge warn';
+    badge.textContent = '⏱ ' + state.settings.cooldownMin + '분 안에 다시 찍으면 출석이 두 번 기록되지 않아요';
+    $('#resultMethod').textContent = '오늘 ' + sortedByTs(recordsFor(member.id, todayKey())).length + '회 출석 · 마지막 ' + last.hhmm;
+    $('#resultGroup').hidden = true;
+    ov.hidden = false;
+    const card = $('#resultCard');
+    card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
+    restartTimerBar(NOTICE_AUTO_CLOSE_MS);
+    clearTimeout(resultTimer);
+    resultTimer = setTimeout(closeResultOverlay, NOTICE_AUTO_CLOSE_MS);
+    playSoftChime();
+  }
+  function closeResultOverlay() {
+    clearTimeout(resultTimer); resultTimer = null;
+    $('#resultOverlay').hidden = true;
+  }
+
+  function openExtraConfirm(member, method, recs) {
+    extraCtx = { member: member, method: method };
+    $('#extraName').textContent = member.name;
+    $('#extraSub').textContent = '오늘 이미 ' + recs.length + '번 출석했어요. (' + recs.map(function (r) { return r.hhmm; }).join(' · ') + ') 한 번 더 기록할까요?';
+    $('#extraOverlay').hidden = false;
+  }
+  function closeExtraConfirm() {
+    $('#extraOverlay').hidden = true;
+    const ctx = extraCtx; extraCtx = null; return ctx;
+  }
+
+  function openPicker(code, members) {
+    pickerCtx = { code: code };
+    $('#pickerSub').textContent = '뒷자리 ' + code + '를 쓰는 회원이 ' + members.length + '명이에요. 출석할 이름을 눌러 주세요.';
+    $('#pickerList').innerHTML = members.map(function (m) {
+      return '<button type="button" class="pick-btn" data-id="' + esc(m.id) + '">' +
+        '<span class="pick-name">' + esc(m.name) + '</span>' +
+        '<span class="pick-sub">' + esc(m.group || '') + (m.group ? ' · ' : '') + '뒷자리 ' + esc(m.code4) + '</span></button>';
+    }).join('');
+    $('#pickerOverlay').hidden = false;
+  }
+  function closePicker() { $('#pickerOverlay').hidden = true; pickerCtx = null; }
+
+  /* =====================================================================
+     8. 4자리 번호 키패드
+     ===================================================================== */
+  let codeBuffer = '';
+  let codeBusy = false;
+
+  function renderCodeSlots() {
+    $$('#codeSlots .slot').forEach(function (el, i) {
+      const ch = codeBuffer[i];
+      el.textContent = ch || '';
+      el.classList.toggle('filled', !!ch);
+    });
+  }
+  function setCodeMsg(text, kind) {
+    const el = $('#codeMsg');
+    el.textContent = text || '';
+    el.className = 'code-msg' + (kind ? ' ' + kind : '');
+  }
+  function shakeCodeSlots() {
+    const el = $('#codeSlots');
+    el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+  }
+  function pressKey(key) {
+    if (codeBusy) return;
+    if (key === 'del') { codeBuffer = codeBuffer.slice(0, -1); setCodeMsg(''); renderCodeSlots(); return; }
+    if (key === 'ok') {
+      if (codeBuffer.length === 4) submitCode();
+      else { shakeCodeSlots(); setCodeMsg('4자리를 모두 눌러 주세요', 'warn'); }
+      return;
+    }
+    if (!/^[0-9]$/.test(key)) return;
+    if (codeBuffer.length >= 4) codeBuffer = '';
+    codeBuffer += key;
+    setCodeMsg('');
+    renderCodeSlots();
+    if (codeBuffer.length === 4) {
+      codeBusy = true;
+      setTimeout(function () { codeBusy = false; submitCode(); }, 160);
+    }
+  }
+  function submitCode() {
+    if (codeBuffer.length !== 4) { shakeCodeSlots(); setCodeMsg('4자리를 모두 눌러 주세요', 'warn'); return; }
+    const code = codeBuffer;
+    codeBuffer = '';
+    renderCodeSlots();
+    const matches = state.members.filter(function (m) { return m.code4 === code; });
+    if (matches.length === 0) {
+      setCodeMsg('등록되지 않은 번호예요. 다시 확인해 주세요.', 'error');
+      shakeCodeSlots();
+      playErrorBeep();
+      return;
+    }
+    if (matches.length > 1) { setCodeMsg(''); openPicker(code, matches); return; }
+    setCodeMsg('');
+    attemptCheckIn(matches[0], 'code');
+  }
+
+  /* =====================================================================
+     9. 관장님 관리 (PIN · 수련생 · 출석 기록 · 백업 · 설정)
+     ===================================================================== */
+  let adminUnlocked = false;
+  let adminTab = 'members';
+  let memberEditId = null;
+  let recDate = todayKey();
+  let pinBuffer = '';
+  let faceJustRegistered = false;
+
+  function openAdmin() {
+    $('#adminModal').hidden = false;
+    adminUnlocked = false;
+    adminTab = 'members';
+    memberEditId = null;
+    $('#adminBody').hidden = true;
+    $('#pinGate').hidden = false;
+    $('#adminCard').classList.add('pin-mode');
+    pinBuffer = '';
+    renderPinDots();
+    const isDefault = state.settings.adminPin === '0000';
+    $('#pinMsg').textContent = isDefault ? '처음에는 기본 PIN 0000입니다. 설정에서 꼭 바꿔 주세요.' : 'PIN 4자리를 눌러 주세요.';
+    $('#pinMsg').className = 'pin-msg' + (isDefault ? ' warn' : '');
+    stopFaceEngine();
+  }
+  function closeAdmin() {
+    $('#adminModal').hidden = true;
+    adminUnlocked = false;
+    memberEditId = null;
+    resetMemberForm();
+    if (faceJustRegistered && activeTab !== 'face') {
+      faceJustRegistered = false;
+      setActiveTab('face');
+    } else {
+      faceJustRegistered = false;
+      if (activeTab === 'face') ensureFaceRunning();
+      else updateTabsUI();
+    }
+  }
+  function renderPinDots() {
+    $$('#pinDots .pdot').forEach(function (el, i) { el.classList.toggle('filled', i < pinBuffer.length); });
+  }
+  function pinPress(key) {
+    if (key === 'del') { pinBuffer = pinBuffer.slice(0, -1); renderPinDots(); return; }
+    if (key === 'ok') { verifyPin(); return; }
+    if (/^[0-9]$/.test(key)) {
+      if (pinBuffer.length >= 4) return;
+      pinBuffer += key; renderPinDots();
+      if (pinBuffer.length === 4) setTimeout(verifyPin, 140);
+    }
+  }
+  function verifyPin() {
+    if (pinBuffer.length !== 4) {
+      $('#pinMsg').textContent = 'PIN 4자리를 모두 눌러 주세요.';
+      $('#pinMsg').className = 'pin-msg warn';
+      return;
+    }
+    if (pinBuffer === state.settings.adminPin) {
+      adminUnlocked = true;
+      $('#pinGate').hidden = true;
+      $('#adminBody').hidden = false;
+      $('#adminCard').classList.remove('pin-mode');
+      adminTab = 'members';
+      renderAdminTabs();
+      renderAdminBody();
+    } else {
+      $('#pinMsg').textContent = 'PIN이 맞지 않아요. 다시 눌러 주세요.';
+      $('#pinMsg').className = 'pin-msg error';
+      pinBuffer = ''; renderPinDots();
+      const card = $('#adminCard');
+      card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+    }
+  }
+  function renderAdminTabs() {
+    $$('.admin-tab').forEach(function (b) { b.classList.toggle('active', b.dataset.adminTab === adminTab); });
+    $('#adminSec-members').hidden = adminTab !== 'members';
+    $('#adminSec-records').hidden = adminTab !== 'records';
+    $('#adminSec-backup').hidden = adminTab !== 'backup';
+    $('#adminSec-settings').hidden = adminTab !== 'settings';
+  }
+  function renderAdminBody() {
+    if (adminTab === 'members') renderMembersTab();
+    else if (adminTab === 'records') renderRecordsTab();
+    else if (adminTab === 'backup') renderBackupTab();
+    else if (adminTab === 'settings') renderSettingsTab();
+  }
+  function refreshAdminData() {
+    if (!$('#adminModal').hidden && adminUnlocked) renderAdminBody();
+  }
+
+  /* ---------- 수련생 ---------- */
+  function expiryChip(m) {
+    const d = daysUntil(m.expiry);
+    if (d === null) return '';
+    if (d < 0) return '<span class="chip red">만료 D+' + (-d) + '</span>';
+    if (d === 0) return '<span class="chip amber">오늘 만료</span>';
+    if (d <= 7) return '<span class="chip amber">만료 D-' + d + '</span>';
+    return '<span class="chip dim">만료 ' + esc(m.expiry) + ' (D-' + d + ')</span>';
+  }
+  function renderMembersTab() {
+    renderMemberList();
+  }
+  function renderMemberList() {
+    const list = $('#memberList');
+    const members = state.members.slice().sort(function (a, b) {
+      return ((a.sample ? 1 : 0) - (b.sample ? 1 : 0)) || a.name.localeCompare(b.name, 'ko');
+    });
+    $('#memberListSummary').textContent = '총 ' + state.members.length + '명 · 얼굴 등록 ' + faceMemberCount() + '명 · 샘플 ' + state.members.filter(function (m) { return m.sample; }).length + '명';
+    if (!members.length) {
+      list.innerHTML = '<div class="empty">등록된 수련생이 없어요. 위에서 새 수련생을 등록해 주세요.</div>';
+      return;
+    }
+    list.innerHTML = members.map(function (m) {
+      const hasFace = m.faceDescriptors && m.faceDescriptors.length > 0;
+      const faceChip = hasFace ? '<span class="chip green">얼굴 등록 ' + m.faceDescriptors.length + '장</span>' : '<span class="chip dim">얼굴 없음</span>';
+      const consentChip = m.biometricConsent ? '<span class="chip green2">생체 동의 ✓</span>' : '<span class="chip dim">생체 동의 ✗</span>';
+      const sampleChip = (m.sample && m.name.indexOf('샘플') < 0) ? ' <span class="chip gold">샘플</span>' : '';
+      return '<div class="member-card" data-id="' + esc(m.id) + '">' +
+        '<div class="m-main">' +
+          '<div class="m-name">' + esc(m.name) + sampleChip + (m.group ? ' <span class="chip group">' + esc(m.group) + '</span>' : '') + '</div>' +
+          '<div class="m-sub">뒷자리 <b class="gold">' + esc(m.code4 || '----') + '</b> ' + faceChip + ' ' + consentChip + ' ' + expiryChip(m) + '</div>' +
+          (m.memo ? '<div class="m-memo">' + esc(m.memo) + '</div>' : '') +
+        '</div>' +
+        '<div class="m-actions">' +
+          '<button type="button" class="btn sm gold" data-act="face" data-id="' + esc(m.id) + '">📷 ' + (hasFace ? '얼굴 재등록' : '얼굴 등록') + '</button>' +
+          (hasFace ? '<button type="button" class="btn sm ghost" data-act="delface" data-id="' + esc(m.id) + '">얼굴 삭제</button>' : '') +
+          '<button type="button" class="btn sm ghost" data-act="edit" data-id="' + esc(m.id) + '">수정</button>' +
+          '<button type="button" class="btn sm danger-ghost" data-act="del" data-id="' + esc(m.id) + '">삭제</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+  function resetMemberForm() {
+    memberEditId = null;
+    const t = $('#memberFormTitle'); if (t) t.textContent = '새 수련생 등록';
+    ['mfName', 'mfCode', 'mfGroup', 'mfMemo'].forEach(function (id) { const el = document.getElementById(id); if (el) el.value = ''; });
+    const exp = $('#mfExpiry'); if (exp) exp.value = '';
+    const cons = $('#mfConsent'); if (cons) cons.checked = false;
+    const save = $('#mfSave'); if (save) save.textContent = '수련생 저장';
+    const cancel = $('#mfCancelEdit'); if (cancel) cancel.hidden = true;
+  }
+  function editMember(id) {
+    const m = state.members.find(function (x) { return x.id === id; });
+    if (!m) return;
+    memberEditId = id;
+    $('#memberFormTitle').textContent = '수련생 수정 — ' + m.name;
+    $('#mfName').value = m.name;
+    $('#mfCode').value = m.code4;
+    $('#mfGroup').value = m.group || '';
+    $('#mfExpiry').value = m.expiry || '';
+    $('#mfMemo').value = m.memo || '';
+    $('#mfConsent').checked = !!m.biometricConsent;
+    $('#mfSave').textContent = '수정 저장';
+    $('#mfCancelEdit').hidden = false;
+    const sc = $('#adminBodyScroll'); if (sc) sc.scrollTop = 0;
+  }
+  function saveMemberForm() {
+    const name = $('#mfName').value.trim();
+    const code4 = $('#mfCode').value.replace(/\D/g, '').slice(0, 4);
+    const group = $('#mfGroup').value.trim();
+    const expiry = $('#mfExpiry').value || '';
+    const memo = $('#mfMemo').value.trim();
+    const consent = $('#mfConsent').checked;
+    if (!name) { toast('이름을 입력해 주세요.', 'error'); $('#mfName').focus(); return; }
+    if (!/^\d{4}$/.test(code4)) { toast('휴대폰 뒷자리 4자리(숫자)를 입력해 주세요.', 'error'); $('#mfCode').focus(); return; }
+    const dups = state.members.filter(function (m) { return m.code4 === code4 && m.id !== memberEditId; });
+    const dupNote = dups.length ? (' (같은 뒷자리 회원 ' + dups.length + '명 — 출석 때 이름 선택 화면이 나와요)') : '';
+    if (memberEditId) {
+      const m = state.members.find(function (x) { return x.id === memberEditId; });
+      if (!m) { toast('수련생을 찾을 수 없어요.', 'error'); return; }
+      let cleared = false;
+      if (!consent && m.faceDescriptors && m.faceDescriptors.length) { m.faceDescriptors = []; m.faceRegisteredAt = null; cleared = true; }
+      m.name = name; m.code4 = code4; m.group = group; m.expiry = expiry; m.memo = memo; m.biometricConsent = consent;
+      saveState();
+      resetMemberForm();
+      renderAdminBody();
+      toast(cleared ? (cleanName(name) + '님 정보를 수정했어요. 동의를 해제해 얼굴 정보도 삭제했어요.' + dupNote)
+        : (cleanName(name) + '님 정보를 수정했어요.' + dupNote), 'success');
+    } else {
+      const m = normalizeMember({ id: uid(), name: name, code4: code4, group: group, memo: memo, expiry: expiry, biometricConsent: consent, sample: false, createdAt: new Date().toISOString() });
+      state.members.push(m);
+      saveState();
+      resetMemberForm();
+      renderAdminBody();
+      if (consent) toast(name + '님을 등록했어요. 아래 목록의 "📷 얼굴 등록"으로 얼굴을 등록해 주세요.' + dupNote, 'success');
+      else toast(name + '님을 등록했어요. (얼굴을 쓰려면 생체정보 동의를 체크하고 얼굴을 등록하세요)' + dupNote, 'success');
+    }
+  }
+
+  /* ---------- 출석 기록 ---------- */
+  function renderRecordsTab() {
+    $('#recDate').value = recDate;
+    const recs = sortedByTs(state.attendance.filter(function (a) { return a.date === recDate; }));
+    $('#recCount').textContent = fmtDateKR(recDate) + ' · ' + recs.length + '명 출석';
+    const list = $('#recList');
+    if (!recs.length) {
+      list.innerHTML = '<div class="empty">이 날짜에 출석 기록이 없어요.</div>';
+    } else {
+      list.innerHTML = recs.map(function (r) {
+        return '<div class="rec-row">' +
+          '<span class="rec-time">' + esc(r.time.slice(0, 5)) + '</span>' +
+          '<span class="rec-name">' + esc(r.name) + '</span>' +
+          '<span class="rec-code">' + esc(r.code4 || '----') + '</span>' +
+          '<span class="chip method-' + esc(r.method) + '">' + esc(METHOD_LABEL[r.method] || r.method) + '</span>' +
+          (r.memo ? '<span class="rec-memo">' + esc(r.memo) + '</span>' : '') +
+          '<button type="button" class="btn sm danger-ghost rec-del" data-id="' + esc(r.id) + '">🗑 삭제</button>' +
+        '</div>';
+      }).join('');
+    }
+    const sorted = state.members.slice().sort(function (a, b) { return a.name.localeCompare(b.name, 'ko'); });
+    const sel = $('#recAddMember');
+    const prev = sel.value;
+    sel.innerHTML = sorted.length
+      ? sorted.map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.name) + (m.group ? ' · ' + esc(m.group) : '') + ' (' + esc(m.code4) + ')</option>'; }).join('')
+      : '<option value="">(등록된 수련생 없음)</option>';
+    if (prev && sorted.some(function (m) { return m.id === prev; })) sel.value = prev;
+
+    const month = recDate.slice(0, 7);
+    const parts = month.split('-');
+    $('#monthTitle').textContent = parts[0] + '년 ' + Number(parts[1]) + '월 출석 현황';
+    const monthRecs = state.attendance.filter(function (a) { return a.date.slice(0, 7) === month; });
+    const daysSet = {};
+    monthRecs.forEach(function (a) { daysSet[a.date] = true; });
+    $('#monthSummary').textContent = '총 ' + monthRecs.length + '회 · 출석한 날 ' + Object.keys(daysSet).length + '일';
+    const rows = sorted.map(function (m) {
+      const mine = state.attendance.filter(function (a) { return a.memberId === m.id; });
+      const inMonth = mine.filter(function (a) { return a.date.slice(0, 7) === month; }).length;
+      const last = mine.reduce(function (acc, a) { return (!acc || a.ts > acc.ts) ? a : acc; }, null);
+      return { m: m, inMonth: inMonth, total: mine.length, last: last };
+    }).sort(function (a, b) { return (b.inMonth - a.inMonth) || (b.total - a.total) || a.m.name.localeCompare(b.m.name, 'ko'); });
+    let html = '<thead><tr><th>이름</th><th>이번 달</th><th>전체</th><th>최근 출석</th></tr></thead><tbody>';
+    if (rows.length) {
+      html += rows.map(function (r) {
+        return '<tr class="' + (r.inMonth ? '' : 'zero') + '">' +
+          '<td class="t-name">' + esc(r.m.name) + (r.m.group ? ' <span class="chip group">' + esc(r.m.group) + '</span>' : '') + '</td>' +
+          '<td class="t-num' + (r.inMonth ? ' gold' : '') + '">' + r.inMonth + '회</td>' +
+          '<td class="t-num">' + r.total + '회</td>' +
+          '<td>' + (r.last ? (esc(r.last.date.slice(5)) + ' ' + esc(r.last.time.slice(0, 5))) : '<span class="dim">-</span>') + '</td>' +
+        '</tr>';
+      }).join('');
+    } else {
+      html += '<tr><td colspan="4" class="empty">수련생이 없어요.</td></tr>';
+    }
+    html += '</tbody>';
+    $('#monthTable').innerHTML = html;
+
+    const ids = {};
+    state.members.forEach(function (m) { ids[m.id] = true; });
+    const orphans = monthRecs.filter(function (a) { return !ids[a.memberId]; }).length;
+    $('#orphanNote').hidden = !orphans;
+    if (orphans) $('#orphanNote').textContent = '삭제된 회원의 기록 ' + orphans + '건은 위 표에 나오지 않아요 (CSV에는 포함됩니다).';
+  }
+  function addManualAttendance() {
+    const id = $('#recAddMember').value;
+    const m = state.members.find(function (x) { return x.id === id; });
+    if (!m) { toast('수련생을 먼저 선택해 주세요.', 'error'); return; }
+    if (state.attendance.some(function (a) { return a.memberId === m.id && a.date === recDate && a.method === 'manual' && a.memo === '수동 추가'; })) {
+      // 같은 날 수동 추가가 이미 있어도 한 번 더 눌러 추가할 수 있게 그대로 진행합니다.
+    }
+    const now = new Date();
+    const isTodayDate = recDate === todayKey();
+    const rec = {
+      id: uid(), memberId: m.id, name: m.name, code4: m.code4, date: recDate,
+      time: isTodayDate ? hhmmss(now) : '00:00:00',
+      hhmm: isTodayDate ? hhmm(now) : '수동',
+      ts: isTodayDate ? now.getTime() : (parseDateKey(recDate) ? parseDateKey(recDate).getTime() : now.getTime()),
+      method: 'manual', memo: '수동 추가'
+    };
+    state.attendance.push(rec);
+    saveState();
+    renderRecordsTab();
+    toast(m.name + '님 수동 출석을 추가했어요.', 'success');
+  }
+
+  /* ---------- 백업 · 정리 ---------- */
+  function renderBackupTab() { renderStorageInfo(); }
+  function renderStorageInfo() {
+    let bytes = 0;
+    try { bytes = new Blob([JSON.stringify(state)]).size; } catch (e) {}
+    const kb = bytes / 1024;
+    const faceShots = state.members.reduce(function (s, m) { return s + (m.faceDescriptors ? m.faceDescriptors.length : 0); }, 0);
+    $('#storageInfo').textContent = '이 기기에 저장 중: 약 ' + (kb < 100 ? kb.toFixed(0) : Math.round(kb).toLocaleString()) + ' KB · 수련생 ' +
+      state.members.length + '명 · 출석 ' + state.attendance.length + '건 · 얼굴 정보 ' + faceShots + '장';
+  }
+  function csvCell(v) {
+    const s = String(v == null ? '' : v);
+    return /[",\r\n]/.test(s) ? ('"' + s.replace(/"/g, '""') + '"') : s;
+  }
+  function buildCsv() {
+    const rows = [['날짜', '시간', '이름', '뒷자리', '방법', '메모']];
+    sortedByTs(state.attendance).forEach(function (r) {
+      rows.push([r.date, r.time, r.name, r.code4, METHOD_LABEL[r.method] || r.method, r.memo || '']);
+    });
+    return '\uFEFF' + rows.map(function (row) { return row.map(csvCell).join(','); }).join('\r\n') + '\r\n';
+  }
+  function buildBackupJson() {
+    return JSON.stringify({
+      app: 'jewang_attendance_kiosk', version: 1, exportedAt: new Date().toISOString(),
+      members: state.members, attendance: state.attendance, settings: state.settings
+    }, null, 2);
+  }
+  function downloadText(filename, text, mime) {
+    const blob = new Blob([text], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename; a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); if (a.parentNode) a.parentNode.removeChild(a); }, 4000);
+  }
+  async function handleImportFile(file) {
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const obj = JSON.parse(text);
+      if (!obj || !Array.isArray(obj.members) || !Array.isArray(obj.attendance)) throw new Error('bad format');
+      const next = normalizeState(obj);
+      const faceShots = next.members.reduce(function (s, m) { return s + m.faceDescriptors.length; }, 0);
+      const ok = await askConfirm({
+        title: '백업 복원',
+        message: '백업 파일을 불러올까요?\n수련생 ' + next.members.length + '명 · 출석 ' + next.attendance.length + '건 · 얼굴 정보 ' + faceShots + '장\n지금 이 기기의 데이터를 덮어씁니다.',
+        okLabel: '복원 (덮어쓰기)', danger: true
+      });
+      if (!ok) return;
+      state = next;
+      saveState();
+      applyMirror();
+      resetMemberForm();
+      renderAdminBody();
+      toast('백업을 복원했어요. (수련생 ' + next.members.length + '명 · 출석 ' + next.attendance.length + '건)', 'success');
+    } catch (err) {
+      console.warn('[import] failed', err);
+      toast('백업 파일을 읽지 못했어요. 이 앱에서 내보낸 JSON 파일인지 확인해 주세요.', 'error');
+    }
+  }
+
+  /* ---------- 설정 ---------- */
+  function thresholdWord(v) {
+    v = Number(v);
+    if (v <= 0.45) return '매우 엄격 — 본인 얼굴만 받아요';
+    if (v < 0.50) return '엄격한 편';
+    if (v <= 0.52) return '기본 (권장)';
+    if (v < 0.56) return '관대한 편 — 안경·조명 변화에 강해요';
+    return '매우 관대 — 다른 사람을 잘못 인식할 수 있어요';
+  }
+  function renderSettingsTab() {
+    $('#setVoice').checked = !!state.settings.voice;
+    $('#setSound').checked = !!state.settings.sound;
+    $('#setMirror').checked = !!state.settings.mirror;
+    $('#setCooldown').value = state.settings.cooldownMin;
+    $('#setThreshold').value = state.settings.threshold;
+    $('#setThresholdVal').textContent = Number(state.settings.threshold).toFixed(2);
+    $('#setThresholdNote').textContent = thresholdWord(state.settings.threshold);
+    const isDefault = state.settings.adminPin === '0000';
+    $('#pinHint').textContent = isDefault ? '지금은 기본 PIN(0000)입니다. 꼭 바꿔 주세요.' : 'PIN이 설정되어 있습니다. 잊으면 이 기기의 데이터를 초기화해야 해요.';
+    $('#pinHint').className = 'small' + (isDefault ? ' warn' : '');
+    $('#setPinNew').value = ''; $('#setPinConfirm').value = '';
+  }
+  function changePin() {
+    const a = $('#setPinNew').value.trim(), b = $('#setPinConfirm').value.trim();
+    if (!/^\d{4}$/.test(a)) { toast('새 PIN은 숫자 4자리로 정해 주세요.', 'error'); return; }
+    if (a !== b) { toast('새 PIN 확인이 서로 달라요. 다시 입력해 주세요.', 'error'); return; }
+    state.settings.adminPin = a;
+    saveState();
+    renderSettingsTab();
+    toast('관리 PIN을 바꿨어요. 새 PIN을 잊지 않게 꼭 적어 두세요.', 'success');
+  }
+  function applyMirror() {
+    document.body.classList.toggle('no-mirror', !state.settings.mirror);
+  }
+
+  /* =====================================================================
+     10. 얼굴 등록 모달 (1~3장 촬영 → 128차원 특징값 배열 저장)
+     ===================================================================== */
+  const reg = { memberId: null, stream: null, temp: [], busy: false, ready: false, generation: 0 };
+
+  function regSetStatus(text, kind) {
+    const el = $('#regStatus');
+    el.textContent = text;
+    el.dataset.kind = kind || 'busy';
+  }
+  function regSetMsg(text, kind) {
+    const el = $('#regMsg');
+    el.textContent = text || '';
+    el.className = 'reg-msg' + (kind ? ' ' + kind : '');
+  }
+  function regUpdateUI() {
+    const consent = $('#faceRegConsent').checked;
+    const count = reg.temp.length;
+    $$('#regSteps li').forEach(function (li) {
+      const st = Number(li.dataset.step);
+      li.classList.toggle('done', st < count);
+      li.classList.toggle('now', st === count);
+    });
+    const labels = ['정면', '왼쪽', '오른쪽'];
+    $('#regShots').innerHTML = [0, 1, 2].map(function (i) {
+      return '<span class="shot' + (i < count ? ' on' : '') + '">' + (i < count ? '✓ ' + labels[i] : (i + 1) + '번') + '</span>';
+    }).join('');
+    const cap = $('#btnRegCapture');
+    cap.disabled = !(reg.ready && consent && count < 3 && !reg.busy);
+    cap.textContent = count >= 3 ? '📸 3장 완료' : ('📸 촬영 (' + count + '/3)');
+    $('#btnRegSave').disabled = !(count > 0 && consent);
+    $('#btnRegReset').disabled = !(count > 0);
+  }
+  function plainDetail(reason) {
+    const d = FACE_DETAIL[reason];
+    return d ? d.msg.replace(/<[^>]+>/g, '') : '';
+  }
+  async function openFaceReg(memberId) {
+    const m = state.members.find(function (x) { return x.id === memberId; });
+    if (!m) return;
+    reg.memberId = memberId; reg.temp = []; reg.busy = false; reg.ready = false;
+    const gen = ++reg.generation;
+    $('#faceRegTitle').textContent = '📷 얼굴 등록 — ' + m.name;
+    $('#faceRegConsent').checked = !!m.biometricConsent;
+    regSetMsg('');
+    regUpdateUI();
+    $('#faceRegModal').hidden = false;
+    $('#regStage').classList.remove('has-video');
+    regSetStatus('카메라 준비 중...', 'busy');
+
+    const envErr = faceEnvCheck();
+    if (envErr) {
+      const d = FACE_DETAIL[envErr];
+      regSetStatus(d ? d.title : '카메라를 쓸 수 없어요', 'err');
+      regSetMsg(plainDetail(envErr), 'error');
+      return;
+    }
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+    } catch (err) {
+      if (gen !== reg.generation) return;
+      const reason = cameraErrorReason(err);
+      const d = FACE_DETAIL[reason];
+      regSetStatus(d ? d.title : '카메라를 켜지 못했어요', 'err');
+      regSetMsg(plainDetail(reason), 'error');
+      return;
+    }
+    if (gen !== reg.generation) { try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} return; }
+    reg.stream = stream;
+    const v = $('#regVideo');
+    try { v.srcObject = stream; await v.play(); } catch (e) { console.warn('[reg] video.play', e); }
+    if (gen !== reg.generation) return;
+    $('#regStage').classList.add('has-video');
+    regSetStatus('얼굴 인식 준비 중...', 'busy');
+    try {
+      await ensureFaceLib();
+      if (gen !== reg.generation) return;
+      regSetStatus('모델 불러오는 중...', 'busy');
+      await ensureFaceModels();
+      if (gen !== reg.generation) return;
+    } catch (e) {
+      if (gen !== reg.generation) return;
+      regSetStatus('얼굴 인식 프로그램을 불러오지 못했어요', 'err');
+      regSetMsg('인터넷 연결을 확인한 뒤 다시 열어 주세요. (처음 한 번만 내려받으면 됩니다)', 'error');
+      return;
+    }
+    reg.ready = true;
+    regSetStatus('타원 안에 얼굴을 맞춰 주세요', 'ok');
+    regUpdateUI();
+  }
+  function closeFaceReg() {
+    reg.generation++;
+    $('#faceRegModal').hidden = true;
+    if (reg.stream) {
+      try { reg.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+      reg.stream = null;
+    }
+    const v = $('#regVideo');
+    try { v.pause(); } catch (e) {}
+    try { v.srcObject = null; } catch (e) {}
+    $('#regStage').classList.remove('has-video');
+    reg.memberId = null; reg.temp = []; reg.ready = false; reg.busy = false;
+  }
+  async function regCapture() {
+    if (reg.busy || !reg.ready) return;
+    if (!$('#faceRegConsent').checked) { regSetMsg('먼저 생체정보(얼굴) 수집·이용에 동의를 체크해 주세요.', 'warn'); return; }
+    if (reg.temp.length >= 3) return;
+    const v = $('#regVideo');
+    if (!videoReady(v)) { regSetMsg('카메라 화면이 아직 준비되지 않았어요. 잠시 후 다시 눌러 주세요.', 'warn'); return; }
+    if (!window.faceapi) { regSetMsg('얼굴 인식 프로그램이 아직 준비되지 않았어요.', 'warn'); return; }
+    reg.busy = true; regUpdateUI();
+    regSetStatus('얼굴을 확인하는 중...', 'busy');
+    let det = null;
+    try {
+      const opt = new window.faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 });
+      det = await window.faceapi.detectSingleFace(v, opt).withFaceLandmarks().withFaceDescriptor();
+    } catch (e) { console.warn('[reg] detect error', e && e.message); }
+    reg.busy = false;
+    if ($('#faceRegModal').hidden) return;
+    if (!det || !det.descriptor) {
+      regSetStatus('얼굴을 찾지 못했어요', 'warn');
+      regSetMsg('타원 안에 얼굴을 맞추고 밝은 곳에서 다시 찍어 주세요.', 'warn');
+      regUpdateUI();
+      return;
+    }
+    reg.temp.push(roundDescriptor(det.descriptor));
+    regSetMsg('');
+    const count = reg.temp.length;
+    if (count === 1) regSetStatus('1장 찍었어요! 고개를 살짝 왼쪽으로 돌려 2장을 찍으세요', 'ok');
+    else if (count === 2) regSetStatus('2장 찍었어요! 고개를 살짝 오른쪽으로 돌려 3장을 찍으세요', 'ok');
+    else regSetStatus('3장 모두 찍었어요! 아래 저장을 눌러 주세요', 'ok');
+    regUpdateUI();
+  }
+  function regResetShots() {
+    reg.temp = [];
+    regSetMsg('');
+    if (reg.ready) regSetStatus('타원 안에 얼굴을 맞춰 주세요', 'ok');
+    regUpdateUI();
+  }
+  function regSave() {
+    if (!$('#faceRegConsent').checked) { regSetMsg('생체정보(얼굴) 수집·이용 동의를 체크해야 저장할 수 있어요.', 'warn'); return; }
+    if (!reg.temp.length) return;
+    const m = state.members.find(function (x) { return x.id === reg.memberId; });
+    if (!m) return;
+    m.faceDescriptors = reg.temp.map(function (d) { return d.slice(); });
+    m.faceRegisteredAt = new Date().toISOString();
+    m.biometricConsent = true;
+    saveState();
+    const name = m.name, n = reg.temp.length;
+    closeFaceReg();
+    faceJustRegistered = true;
+    if (fallbackReason === 'no-faces') { hideFallbackNote(); clearCodeHighlight(); }
+    renderAdminBody();
+    toast(name + '님 얼굴을 등록했어요 (' + n + '장 저장). 이제 얼굴 인식 출석을 쓸 수 있어요.', 'success');
+  }
+
+  /* =====================================================================
+     11. 전역 키보드 · 이벤트 바인딩
+     ===================================================================== */
+  function handleEscape() {
+    if (!$('#confirmDialog').hidden) { resolveConfirm(false); return; }
+    if (!$('#faceRegModal').hidden) { closeFaceReg(); return; }
+    if (!$('#pickerOverlay').hidden) { closePicker(); return; }
+    if (!$('#extraOverlay').hidden) { $('#extraCancel').click(); return; }
+    if (!$('#resultOverlay').hidden) { closeResultOverlay(); return; }
+    if (!$('#adminModal').hidden) { closeAdmin(); return; }
+  }
+  function onKeydown(e) {
+    const t = e.target;
+    const tag = (t && t.tagName) || '';
+    const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable);
+    if (e.key === 'Escape') { handleEscape(); return; }
+    if (!$('#adminModal').hidden && !$('#pinGate').hidden) {
+      if (typing) return;
+      if (/^[0-9]$/.test(e.key)) { e.preventDefault(); pinPress(e.key); }
+      else if (e.key === 'Backspace') { e.preventDefault(); pinPress('del'); }
+      else if (e.key === 'Enter') { e.preventDefault(); pinPress('ok'); }
+      return;
+    }
+    if (typing) return;
+    if (isOverlayOpen()) {
+      if (!$('#resultOverlay').hidden && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); closeResultOverlay(); }
+      return;
+    }
+    if (activeTab === 'code') {
+      if (/^[0-9]$/.test(e.key)) { e.preventDefault(); pressKey(e.key); }
+      else if (e.key === 'Backspace') { e.preventDefault(); pressKey('del'); }
+      else if (e.key === 'Enter') { e.preventDefault(); pressKey('ok'); }
+    }
+  }
+
+  function bindEvents() {
+    // 탭
+    $('#tabFace').addEventListener('click', function () { setActiveTab('face'); });
+    $('#tabCode').addEventListener('click', function () { clearCodeHighlight(); setActiveTab('code'); });
+    $('#fallbackNoteClose').addEventListener('click', hideFallbackNote);
+    $('#btnFaceToCode').addEventListener('click', function () { clearCodeHighlight(); setActiveTab('code'); });
+    $('#btnFaceRetry').addEventListener('click', function () { if (activeTab === 'face') ensureFaceRunning(); });
+
+    // 키패드
+    $('#keypad').addEventListener('click', function (e) {
+      const b = e.target.closest ? e.target.closest('button[data-key]') : null;
+      if (b) pressKey(b.dataset.key);
+    });
+
+    // 결과 오버레이
+    $('#resultOverlay').addEventListener('click', closeResultOverlay);
+    $('#extraOk').addEventListener('click', function () {
+      const ctx = closeExtraConfirm();
+      if (ctx) completeCheckIn(ctx.member, ctx.method, '추가 출석');
+    });
+    $('#extraCancel').addEventListener('click', function () {
+      const ctx = closeExtraConfirm();
+      if (ctx && ctx.method === 'face') face.suppress[ctx.member.id] = Date.now() + 30000;
+    });
+    $('#pickerList').addEventListener('click', function (e) {
+      const b = e.target.closest ? e.target.closest('button[data-id]') : null;
+      if (!b) return;
+      const m = state.members.find(function (x) { return x.id === b.dataset.id; });
+      closePicker();
+      if (m) attemptCheckIn(m, 'code');
+    });
+    $('#pickerCancel').addEventListener('click', closePicker);
+
+    // 관리 모달
+    $('#btnAdmin').addEventListener('click', openAdmin);
+    $('#btnAdminClose').addEventListener('click', closeAdmin);
+    $('#pinPad').addEventListener('click', function (e) {
+      const b = e.target.closest ? e.target.closest('button[data-pinkey]') : null;
+      if (b) pinPress(b.dataset.pinkey);
+    });
+    $$('.admin-tab').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (!adminUnlocked) return;
+        adminTab = btn.dataset.adminTab;
+        renderAdminTabs();
+        renderAdminBody();
+      });
+    });
+    $('#confirmOk').addEventListener('click', function () { resolveConfirm(true); });
+    $('#confirmCancel').addEventListener('click', function () { resolveConfirm(false); });
+
+    // 수련생
+    $('#memberForm').addEventListener('submit', function (e) { e.preventDefault(); saveMemberForm(); });
+    $('#mfCancelEdit').addEventListener('click', resetMemberForm);
+    $('#mfCode').addEventListener('input', function (e) {
+      const v = e.target.value.replace(/\D/g, '').slice(0, 4);
+      if (e.target.value !== v) e.target.value = v;
+    });
+    $('#memberList').addEventListener('click', async function (e) {
+      const btn = e.target.closest ? e.target.closest('button[data-act]') : null;
+      if (!btn) return;
+      const m = state.members.find(function (x) { return x.id === btn.dataset.id; });
+      if (!m) return;
+      const act = btn.dataset.act;
+      if (act === 'face') { openFaceReg(m.id); }
+      else if (act === 'edit') { editMember(m.id); }
+      else if (act === 'delface') {
+        const ok = await askConfirm({
+          title: '얼굴 정보 삭제',
+          message: m.name + '님의 등록된 얼굴 정보(' + m.faceDescriptors.length + '장)를 삭제할까요?\n출석 기록은 그대로 남습니다.',
+          okLabel: '얼굴 정보 삭제', danger: true
+        });
+        if (!ok) return;
+        m.faceDescriptors = []; m.faceRegisteredAt = null;
+        saveState(); renderAdminBody(); toast('얼굴 정보를 삭제했어요.', 'success');
+      } else if (act === 'del') {
+        const cnt = state.attendance.filter(function (a) { return a.memberId === m.id; }).length;
+        const ok = await askConfirm({
+          title: '수련생 삭제',
+          message: m.name + '님을 수련생 목록에서 삭제할까요?\n(지금까지의 출석 기록 ' + cnt + '건은 보존됩니다)',
+          okLabel: '삭제', danger: true
+        });
+        if (!ok) return;
+        state.members = state.members.filter(function (x) { return x.id !== m.id; });
+        if (memberEditId === m.id) resetMemberForm();
+        saveState(); renderAdminBody();
+        toast(cleanName(m.name) + '님을 삭제했어요.', 'success');
+      }
+    });
+
+    // 출석 기록
+    $('#recDate').addEventListener('change', function (e) {
+      if (e.target.value) { recDate = e.target.value; renderRecordsTab(); }
+    });
+    $('#recAddBtn').addEventListener('click', addManualAttendance);
+    $('#recList').addEventListener('click', async function (e) {
+      const btn = e.target.closest ? e.target.closest('.rec-del') : null;
+      if (!btn) return;
+      const r = state.attendance.find(function (a) { return a.id === btn.dataset.id; });
+      if (!r) return;
+      const ok = await askConfirm({
+        title: '출석 기록 삭제',
+        message: r.date + ' ' + r.time.slice(0, 5) + ' · ' + r.name + ' (' + (METHOD_LABEL[r.method] || r.method) + ') 기록을 삭제할까요?',
+        okLabel: '삭제', danger: true
+      });
+      if (!ok) return;
+      state.attendance = state.attendance.filter(function (a) { return a.id !== r.id; });
+      saveState(); renderRecordsTab(); toast('출석 기록을 삭제했어요.', 'success');
+    });
+
+    // 백업·정리
+    $('#btnCsv').addEventListener('click', function () {
+      downloadText('제왕회관_출석기록_' + todayKey() + '.csv', buildCsv(), 'text/csv;charset=utf-8');
+      toast('출석 기록 ' + state.attendance.length + '건을 CSV로 저장했어요.', 'success');
+    });
+    $('#btnJson').addEventListener('click', function () {
+      downloadText('제왕회관_출석키오스크_백업_' + todayKey() + '.json', buildBackupJson(), 'application/json;charset=utf-8');
+      toast('JSON 백업 파일을 저장했어요. 안전한 곳(드라이브·USB)에 보관해 주세요.', 'success');
+    });
+    $('#importJson').addEventListener('change', function (e) {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = '';
+      handleImportFile(f);
+    });
+    $('#btnClearSamples').addEventListener('click', async function () {
+      const sampleIds = {};
+      state.members.filter(function (m) { return m.sample; }).forEach(function (m) { sampleIds[m.id] = true; });
+      const n = Object.keys(sampleIds).length;
+      if (!n) { toast('삭제할 샘플 데이터가 없어요.', 'info'); return; }
+      const sampleAtt = state.attendance.filter(function (a) { return sampleIds[a.memberId]; }).length;
+      const ok = await askConfirm({
+        title: '샘플 데이터 삭제',
+        message: '샘플 수련생 ' + n + '명과 그 출석 기록 ' + sampleAtt + '건을 삭제할까요?\n실제 수련생 데이터는 그대로 남습니다.',
+        okLabel: '샘플 삭제', danger: true
+      });
+      if (!ok) return;
+      state.members = state.members.filter(function (m) { return !sampleIds[m.id]; });
+      state.attendance = state.attendance.filter(function (a) { return !sampleIds[a.memberId]; });
+      saveState(); renderAdminBody();
+      toast('샘플 데이터를 삭제했어요. 이제 실제 수련생을 등록해 주세요.', 'success');
+    });
+    $('#btnClearAttendance').addEventListener('click', async function () {
+      if (!state.attendance.length) { toast('삭제할 출석 기록이 없어요.', 'info'); return; }
+      const ok = await askConfirm({
+        title: '출석 기록 전체 삭제',
+        message: '출석 기록 ' + state.attendance.length + '건을 모두 삭제할까요?\n되돌릴 수 없습니다. 먼저 JSON 백업을 받아 두시길 권합니다.',
+        okLabel: '전체 삭제', danger: true
+      });
+      if (!ok) return;
+      state.attendance = [];
+      saveState(); renderAdminBody(); toast('출석 기록을 모두 삭제했어요.', 'success');
+    });
+    $('#btnResetAll').addEventListener('click', async function () {
+      const ok = await askConfirm({
+        title: '모든 데이터 초기화',
+        message: '수련생·출석 기록·얼굴 정보·설정을 모두 지우고 처음 상태(샘플 3명, PIN 0000)로 되돌릴까요?\n되돌릴 수 없습니다.',
+        okLabel: '전부 초기화', danger: true
+      });
+      if (!ok) return;
+      state = freshState();
+      saveState();
+      applyMirror();
+      resetMemberForm();
+      renderAdminBody();
+      toast('처음 상태로 되돌렸어요.', 'success');
+    });
+
+    // 설정
+    $('#btnChangePin').addEventListener('click', changePin);
+    $('#setVoice').addEventListener('change', function (e) { state.settings.voice = e.target.checked; saveState(); });
+    $('#setSound').addEventListener('change', function (e) { state.settings.sound = e.target.checked; saveState(); });
+    $('#setMirror').addEventListener('change', function (e) { state.settings.mirror = e.target.checked; applyMirror(); saveState(); });
+    $('#setCooldown').addEventListener('change', function (e) {
+      let v = parseInt(e.target.value, 10);
+      if (isNaN(v)) v = 10;
+      v = Math.max(0, Math.min(180, v));
+      state.settings.cooldownMin = v; e.target.value = v; saveState();
+    });
+    $('#setThreshold').addEventListener('input', function (e) {
+      const v = Math.round(Number(e.target.value) * 100) / 100;
+      state.settings.threshold = v;
+      $('#setThresholdVal').textContent = v.toFixed(2);
+      $('#setThresholdNote').textContent = thresholdWord(v);
+      saveState();
+    });
+
+    // 얼굴 등록
+    $('#btnRegClose').addEventListener('click', closeFaceReg);
+    $('#faceRegConsent').addEventListener('change', function () {
+      regUpdateUI();
+      if ($('#faceRegConsent').checked) regSetMsg('');
+      else regSetMsg('동의를 체크해야 촬영·저장할 수 있어요.', 'warn');
+    });
+    $('#btnRegCapture').addEventListener('click', regCapture);
+    $('#btnRegReset').addEventListener('click', regResetShots);
+    $('#btnRegSave').addEventListener('click', regSave);
+
+    // 키보드 · 오디오 잠금 해제
+    document.addEventListener('keydown', onKeydown);
+    document.addEventListener('pointerdown', function () { getAudioCtx(); }, { passive: true });
+  }
+
+  /* =====================================================================
+     12. PWA manifest · 초기화
+     ===================================================================== */
+  function setupManifest() {
+    try {
+      const iconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#111317"/><circle cx="256" cy="256" r="196" fill="none" stroke="#d4a84b" stroke-width="18"/><text x="256" y="336" font-size="240" font-weight="900" text-anchor="middle" fill="#d4a84b" font-family="sans-serif">제</text></svg>';
+      const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+      const manifest = {
+        name: '무에타이 제왕회관 출석 키오스크',
+        short_name: '제왕회관 출석',
+        lang: 'ko',
+        start_url: location.href.split('#')[0],
+        display: 'standalone',
+        orientation: 'any',
+        background_color: '#111317',
+        theme_color: '#111317',
+        icons: [{ src: iconUrl, sizes: 'any', type: 'image/svg+xml', purpose: 'any' }]
+      };
+      const link = document.createElement('link');
+      link.rel = 'manifest';
+      link.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+      document.head.appendChild(link);
+      const icon = document.createElement('link'); icon.rel = 'icon'; icon.href = iconUrl; document.head.appendChild(icon);
+      const apple = document.createElement('link'); apple.rel = 'apple-touch-icon'; apple.href = iconUrl; document.head.appendChild(apple);
+    } catch (e) { console.warn('[manifest] setup failed', e); }
+  }
+
+  function init() {
+    // 상태 불러오기 (손상 시 원본 보관 후 새로 시작)
+    let loaded = null;
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) loaded = normalizeState(JSON.parse(raw));
+    } catch (e) {
+      console.warn('[state] corrupted state; starting fresh', e);
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) localStorage.setItem(STORAGE_KEY + '_broken_' + Date.now(), raw.slice(0, 500000));
+      } catch (e2) {}
+      toast('저장된 데이터를 읽지 못해 새로 시작했어요. (손상된 원본은 따로 보관)', 'error');
+    }
+    state = loaded || freshState();
+    saveState();
+
+    applyMirror();
+    setupManifest();
+    bindEvents();
+    renderCodeSlots();
+    tickClock();
+    setInterval(tickClock, 250);
+
+    // 시작 모드 결정
+    const envErr = faceEnvCheck();
+    activeTab = 'code';
+    updateTabsUI();
+    if (!envErr && hasFaceMembers()) {
+      activeTab = 'face';
+      updateTabsUI();
+      startFaceEngine({ autoFallback: true });
+    } else if (envErr) {
+      setFaceStatus('warn', FACE_DETAIL[envErr].title);
+      setFacePanelMessage(envErr);
+      showFallbackNote(envErr);
+      highlightCodeTab();
+    } else {
+      setFaceStatus('warn', '등록된 얼굴이 없습니다 → 4자리 번호를 눌러주세요');
+      setFacePanelMessage('no-faces');
+      showFallbackNote('no-faces');
+      highlightCodeTab();
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+
+})();
+</script>
+</body>
+</html>

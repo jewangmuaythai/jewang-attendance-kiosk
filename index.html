@@ -35,6 +35,7 @@
   - v2.3 추가: 🎲 출석 완료 랜덤 응원 멘트 5종 (화면 + 음성)
              · 출석을 마치면 지금 언어의 응원 멘트 5종 중 하나를 뽑아 완료 화면에 금색으로 표시 (직전에 뽑힌 멘트는 연속으로 나오지 않음)
              · KO TTS = "{name}님, 출석 완료되었습니다! {응원 멘트}" — 화면에 보인 바로 그 문장을 읽습니다.
+             · KO TTS 목소리는 더 밝고 명랑하게 (말 속도 1.08배 · 높낮이 1.12배)
              · 내장 환영 음성 MP3(audio/checkin_*.mp3) 5개도 응원 한 마디를 담아 새로 녹음했습니다.
              · 금액·미납은 어떤 언어로도 화면·음성에 나오지 않습니다. (그대로 유지)
   - 4자리 번호 출석은 파일을 그대로 열어도(file://) 바로 동작합니다.
@@ -1912,7 +1913,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       if (voices.length > 0 && !koVoice) return false;   // 기기에 한국어 음성이 없음 → 내장 MP3
       const cheerLine = (cheer ? ' ' + cheer : '');
       const u = new SpeechSynthesisUtterance(t('tts', { name: name }) + cheerLine);
-      u.lang = 'ko-KR'; u.rate = 1; u.pitch = 1; u.volume = 1;
+      u.lang = 'ko-KR'; u.rate = 1.08; u.pitch = 1.12; u.volume = 1;   // v2.3: 더 밝고 명랑한 목소리 (관장님 요청)
       if (koVoice) u.voice = koVoice;
       u.onstart = function () { if (seq !== koSpeakSeq) return; started = true; clearTimeout(koSpeakTimer); };
       u.onerror = function () { fallbackToMp3(); };

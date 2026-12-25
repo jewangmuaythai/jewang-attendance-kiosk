@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#111317">
-<meta name="description" content="무에타이 제왕회관 0원 출석 키오스크 v2.2 — 얼굴 인식 + 4자리 번호 출석 + 회비 납부 관리 + 구글 시트 실시간 연동 + 5개국어(KO·EN·TH·ZH·JA) 화면·내장 환영 음성 + 원클릭 자동 연결(URL #해시).">
+<meta name="description" content="무에타이 제왕회관 0원 출석 키오스크 v2.3 — 얼굴 인식 + 4자리 번호 출석 + 회비 납부 관리 + 구글 시트 실시간 연동 + 5개국어(KO·EN·TH·ZH·JA) 화면·내장 환영 음성 + 원클릭 자동 연결(URL #해시) + 출석 완료 랜덤 응원 멘트 5종(화면·음성).">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>무에타이 제왕회관 출석 키오스크</title>
 <!--
-  무에타이 제왕회관 출석 키오스크 v2.2
+  무에타이 제왕회관 출석 키오스크 v2.3
   - 단일 HTML 파일 · 0원 (외부 서버 없음)
   - 이 기기 localStorage에 즉시 저장 + (설정 시) 관장님 구글 시트 「제왕회관 출석·회비부」로 실시간 동기화
     · 앱스 스크립트 웹 앱 URL + 비밀 동기화 토큰을 [관장님 관리 → 설정 → ☁️ 구글 시트 실시간 연동]에 넣으면 켜짐
@@ -32,6 +32,11 @@
              · # 뒤의 값은 서버로 전송되지 않습니다. 조건이 안 맞는 url(예: http://…)은 무시하고 연결하지 않습니다.
              · 이 저장소(index.html)에는 실제 웹 앱 URL·동기화 토큰이 들어 있지 않습니다. (1클릭 링크는 관장님께만 전달)
              · 🔧 설정 탭을 열면 본문 스크롤을 맨 위로 되돌려 '웹 앱 URL' 칸이 항상 한눈에 보입니다.
+  - v2.3 추가: 🎲 출석 완료 랜덤 응원 멘트 5종 (화면 + 음성)
+             · 출석을 마치면 지금 언어의 응원 멘트 5종 중 하나를 뽑아 완료 화면에 금색으로 표시 (직전에 뽑힌 멘트는 연속으로 나오지 않음)
+             · KO TTS = "{name}님, 출석 완료되었습니다! {응원 멘트}" — 화면에 보인 바로 그 문장을 읽습니다.
+             · 내장 환영 음성 MP3(audio/checkin_*.mp3) 5개도 응원 한 마디를 담아 새로 녹음했습니다.
+             · 금액·미납은 어떤 언어로도 화면·음성에 나오지 않습니다. (그대로 유지)
   - 4자리 번호 출석은 파일을 그대로 열어도(file://) 바로 동작합니다.
   - 얼굴 인식은 https:// 주소에서 네트워크로 face-api.js(CDN)와 모델을 불러와 동작합니다.
 -->
@@ -347,6 +352,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
 #resultOverlay[data-kind="notice"] .result-kicker{color:var(--gold2)}
 .result-name{font-size:clamp(1.9rem,7vw,3.3rem);font-weight:900;line-height:1.15;word-break:keep-all}
 .result-group{font-size:.95rem;color:#cfe9dd;font-weight:700}
+.result-cheer{font-size:clamp(1rem,2.5vh,1.3rem);font-weight:900;line-height:1.4;color:#ffe08a;background:linear-gradient(180deg,rgba(212,168,75,.24),rgba(212,168,75,.10));border:1px solid rgba(232,190,90,.6);border-radius:14px;padding:8px 16px;max-width:100%;text-shadow:0 0 12px rgba(255,205,90,.35);word-break:keep-all;overflow-wrap:anywhere}
 .result-time{font-size:clamp(1.45rem,4.3vw,2.25rem);font-weight:900;color:var(--gold2);font-variant-numeric:tabular-nums}
 .result-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,1.2vw,12px);width:100%;margin-top:4px}
 .result-stats.two{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -545,7 +551,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     </section>
   </main>
 
-  <footer class="footer-line">출석 키오스크 v2.2 · 🔒 이 기기·관장님 구글 시트에만 저장</footer>
+  <footer class="footer-line">출석 키오스크 v2.3 · 🔒 이 기기·관장님 구글 시트에만 저장</footer>
 </div>
 
 <!-- ============ 출석 결과 오버레이 ============ -->
@@ -555,6 +561,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     <div class="result-kicker" id="resultKicker">출석 완료</div>
     <div class="result-name" id="resultName"></div>
     <div class="result-group" id="resultGroup" hidden></div>
+    <div class="result-cheer" id="resultCheer" hidden></div>
     <div class="result-time" id="resultTime"></div>
     <div class="result-stats">
       <div class="stat"><div class="stat-num" id="resultMonth">0회</div><div class="stat-label" id="resultMonthLabel">이번 달</div></div>
@@ -875,7 +882,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
   /* =====================================================================
      0. 상수 · 유틸
      ===================================================================== */
-  const APP_VERSION = '2.2';
+  const APP_VERSION = '2.3';
   const STORAGE_KEY = 'jewang_attendance_kiosk_v1';
   const FACE_SOURCES = [
     { lib: 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.min.js',
@@ -1810,6 +1817,65 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     if (!state || !state.settings.voice) return;
     try { playWelcomeAudio(lang, { preview: true, volume: 0.9 }); } catch (e) {}
   }
+  /* ---------- v2.3: 🎲 출석 완료 랜덤 응원 멘트 5종 (화면 + KO TTS) ----------
+     · 출석을 마치면 지금 언어의 응원 멘트 5종 중 하나를 뽑아 완료 화면에 금색으로 표시
+     · 직전에 뽑힌 멘트는 다시 나오지 않음 (연속 중복 방지 · 언어별)
+     · KO TTS: "{name}님, 출석 완료되었습니다! {응원 멘트}" — 화면에 보인 바로 그 문장을 읽음
+     · 금액·미납은 어떤 언어로도 화면·음성에 나오지 않음 */
+  const CHEERS = {
+    ko: [
+      '오늘도 힘차게 파이팅!',
+      '땀 한 방울이 내일의 나를 만듭니다!',
+      '오늘도 한 걸음 더 멋지게!',
+      '끝까지 해내실 거예요, 응원합니다!',
+      '좋은 수련 되세요, 파이팅!'
+    ],
+    en: [
+      "You've got this! Let's train hard!",
+      'Every drop of sweat makes you stronger!',
+      'One more step forward today!',
+      'Stay strong and enjoy your training!',
+      "Let's go! Fighting!"
+    ],
+    th: [
+      'สู้ๆ นะคะ วันนี้เต็มที่เลย!',
+      'ทุกหยดเหงื่อทำให้คุณแข็งแกร่งขึ้น!',
+      'ก้าวไปข้างหน้าอีกขั้นนะคะ!',
+      'ซ้อมให้สนุกและปลอดภัยนะคะ!',
+      'ลุยเลยค่ะ ไฟต์ติ้ง!'
+    ],
+    zh: [
+      '今天也要加油，Fighting！',
+      '每一滴汗水都會讓你更強！',
+      '今天也再進步一點點！',
+      '盡情享受今天的訓練吧！',
+      '堅持到底，加油！'
+    ],
+    ja: [
+      '今日も元気いっぱいファイトです！',
+      '一滴の汗が明日の力になります！',
+      '今日も一歩前進ですね！',
+      '最後まで応援しています！',
+      'いい練習になりますように、ファイト！'
+    ]
+  };
+  const lastCheerIdx = { ko: -1, en: -1, th: -1, zh: -1, ja: -1 };
+  /** 지금 언어의 응원 멘트 1개를 무작위로 뽑습니다. 직전에 뽑힌 멘트는 연속으로 나오지 않습니다. */
+  function pickCheer(lang) {
+    const L = (CHEERS[lang] && CHEERS[lang].length) ? lang : 'ko';
+    const list = CHEERS[L];
+    const n = list.length;
+    const prev = (typeof lastCheerIdx[L] === 'number') ? lastCheerIdx[L] : -1;
+    let idx;
+    if (n <= 1) idx = 0;
+    else if (prev < 0 || prev >= n) idx = Math.floor(Math.random() * n);
+    else {
+      idx = Math.floor(Math.random() * (n - 1));
+      if (idx >= prev) idx += 1;   // 직전 자리를 건너뛰어 연속 중복 방지
+    }
+    lastCheerIdx[L] = idx;
+    return list[idx];
+  }
   /** 기기 TTS(speechSynthesis)로 한 번 말합니다. 미지원·오류 시 false. */
   function speakDeviceTTS(text, lang) {
     try {
@@ -1826,8 +1892,9 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       return true;
     } catch (e) { return false; }
   }
-  /** KO: 기기 한국어 TTS 우선 시도. 시작하지 못하면(미지원·음성 없음·오류·1.5초 무응답) checkin_ko.mp3로 자동 폴백. */
-  function speakKoreanCheckin(name) {
+  /** KO: 기기 한국어 TTS 우선 시도. 시작하지 못하면(미지원·음성 없음·오류·1.5초 무응답) checkin_ko.mp3로 자동 폴백.
+   *  v2.3: "{name}님, 출석 완료되었습니다! {응원 멘트}" — 화면에 보인 응원 멘트를 그대로 이어 읽습니다. */
+  function speakKoreanCheckin(name, cheer) {
     const seq = ++koSpeakSeq;
     let started = false;
     function fallbackToMp3() {
@@ -1843,7 +1910,8 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       const voices = (typeof synth.getVoices === 'function') ? (synth.getVoices() || []) : [];
       const koVoice = voices.filter(function (v) { return String(v.lang || '').toLowerCase().indexOf('ko') === 0; })[0];
       if (voices.length > 0 && !koVoice) return false;   // 기기에 한국어 음성이 없음 → 내장 MP3
-      const u = new SpeechSynthesisUtterance(t('tts', { name: name }));
+      const cheerLine = (cheer ? ' ' + cheer : '');
+      const u = new SpeechSynthesisUtterance(t('tts', { name: name }) + cheerLine);
       u.lang = 'ko-KR'; u.rate = 1; u.pitch = 1; u.volume = 1;
       if (koVoice) u.voice = koVoice;
       u.onstart = function () { if (seq !== koSpeakSeq) return; started = true; clearTimeout(koSpeakTimer); };
@@ -1855,13 +1923,13 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       return true;
     } catch (e) { return false; }
   }
-  /** 출석 완료 인사 — 5개국어 (음성 설정이 꺼져 있으면 아무것도 재생하지 않음) */
-  function speakCheckin(member) {
+  /** 출석 완료 인사 — 5개국어 (음성 설정이 꺼져 있으면 아무것도 재생하지 않음) · v2.3: KO TTS에 응원 멘트(cheer)를 붙여 읽음 */
+  function speakCheckin(member, cheer) {
     if (!state || !state.settings.voice) return;
     const name = cleanName(member ? member.name : '');
     const lang = LANGS.indexOf(uiLang) >= 0 ? uiLang : 'ko';
     if (lang === 'ko') {
-      if (!speakKoreanCheckin(name)) playWelcomeAudio('ko');
+      if (!speakKoreanCheckin(name, cheer)) playWelcomeAudio('ko');
       return;
     }
     playWelcomeAudio(lang, {
@@ -2287,9 +2355,10 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     state.attendance.push(rec);
     saveState();
     syncOnCheckin(rec);
-    showSuccessOverlay(member, rec, method, { extra: !!memo });
+    const cheer = pickCheer(uiLang);   // v2.3: 매 출석마다 새로 뽑는 응원 멘트 (화면·KO TTS에 같은 문장)
+    showSuccessOverlay(member, rec, method, { extra: !!memo, cheer: cheer });
     playSuccessChime();
-    speakCheckin(member);
+    speakCheckin(member, cheer);
     if (!$('#adminModal').hidden && adminUnlocked) refreshAdminData();
     return rec;
   }
@@ -2360,6 +2429,12 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     const g = $('#resultGroup');
     g.textContent = member.group || '';
     g.hidden = !member.group;
+    const cheerEl = $('#resultCheer');
+    if (cheerEl) {
+      const cheerTxt = opts.cheer || '';
+      cheerEl.textContent = cheerTxt;
+      cheerEl.hidden = !cheerTxt;
+    }
     ov.hidden = false;
     const card = $('#resultCard');
     card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
@@ -2388,6 +2463,8 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     if (feeNote) { feeNote.hidden = true; feeNote.textContent = ''; }
     $('#resultMethod').textContent = t('notice_method', { n: sortedByTs(recordsFor(member.id, todayKey())).length, time: last.hhmm });
     $('#resultGroup').hidden = true;
+    const cheerEl = $('#resultCheer');
+    if (cheerEl) { cheerEl.hidden = true; cheerEl.textContent = ''; }
     ov.hidden = false;
     const card = $('#resultCard');
     card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');

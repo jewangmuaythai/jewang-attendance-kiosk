@@ -4,21 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#111317">
-<meta name="description" content="무에타이 제왕회관 0원 출석 키오스크 v2.0 — 얼굴 인식 + 4자리 번호 출석 + 회비 납부 관리 + 구글 시트 실시간 연동 + 5개국어(KO·EN·TH·ZH·JA).">
+<meta name="description" content="무에타이 제왕회관 0원 출석 키오스크 v2.1 — 얼굴 인식 + 4자리 번호 출석 + 회비 납부 관리 + 구글 시트 실시간 연동 + 5개국어(KO·EN·TH·ZH·JA) 화면·내장 환영 음성.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>무에타이 제왕회관 출석 키오스크</title>
 <!--
-  무에타이 제왕회관 출석 키오스크 v2.0
+  무에타이 제왕회관 출석 키오스크 v2.1
   - 단일 HTML 파일 · 0원 (외부 서버 없음)
   - 이 기기 localStorage에 즉시 저장 + (설정 시) 관장님 구글 시트 「제왕회관 출석·회비부」로 실시간 동기화
     · 앱스 스크립트 웹 앱 URL + 비밀 동기화 토큰을 [관장님 관리 → 설정 → ☁️ 구글 시트 실시간 연동]에 넣으면 켜짐
     · 인터넷이 끊기면 대기열(localStorage)에 쌓아 두고 다시 연결되면 자동 재전송 · 60초마다 자동 최신화
     · 설정이 없으면 로컬 모드(이 기기에만 저장 — v1.1과 동일)
   - v1.1 기능 유지: 회비 납부 관리·회비 관리 탭·회비 CSV·공식 도장 마크(숨은 관리자 진입)·얼굴 인식+4자리 번호 출석
-  - v2.0 추가: ☁️ 구글 시트 실시간 연동(웹 앱 URL·토큰·연결 테스트·불러오기·전체 보내기·헤더 상태 점)
-             + 출석 화면 5개국어(KO·EN·TH·ZH·JA) 언어 pill + 언어별 음성 인사 (관장님 관리 화면은 한국어)
+  - v2.0 기능 유지: ☁️ 구글 시트 실시간 연동(웹 앱 URL·토큰·연결 테스트·불러오기·전체 보내기·헤더 상태 점)
+             + 출석 화면 5개국어(한국어·EN·ไทย·中文·日本語) 언어 pill + 언어별 음성 인사 (관장님 관리 화면은 한국어)
+  - v2.1 추가: 🔊 5개국어 내장 환영 음성 MP3 (audio/checkin_ko|en|th|zh|ja.mp3)
+             · EN·TH·ZH·JA → 내장 MP3 우선 재생 (실패 시에만 기기 TTS 폴백)
+             · KO → 기기 한국어 TTS("{name}님, 출석 완료되었습니다!") 우선 (미지원·음성 없음·오류 시 checkin_ko.mp3 폴백)
+             · 언어 버튼을 누르면 그 언어 환영 음성을 한 번 미리 들려줌 (음성 설정이 켜져 있을 때만 · 첫 로드 때는 재생 안 함)
+             · 첫 터치에서 오디오 언락 · 음성 설정을 끄면 MP3·TTS 모두 재생 안 함
+             · 언어 버튼은 자기 나라 말(한국어 EN ไทย 中文 日本語) · 등록 얼굴 없음 안내는 얼굴 탭 안에만 깔끔하게(관리 진입 경로 미노출)
   - 4자리 번호 출석은 파일을 그대로 열어도(file://) 바로 동작합니다.
   - 얼굴 인식은 https:// 주소에서 네트워크로 face-api.js(CDN)와 모델을 불러와 동작합니다.
 -->
@@ -412,9 +418,9 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
 }
 
 /* ================= v2.0: 다국어 언어 선택 · 구글 시트 실시간 동기화 ================= */
-.lang-bar{display:flex;gap:6px;justify-content:flex-end;align-items:center;flex:0 0 auto;margin-top:-4px}
+.lang-bar{display:flex;gap:6px;justify-content:flex-end;align-items:center;flex:0 0 auto;margin-top:-4px;flex-wrap:nowrap}
 .lang-pill{min-height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--line2);background:#151a21;color:var(--dim);
-  font-size:.76rem;font-weight:800;letter-spacing:.05em;line-height:1;touch-action:manipulation;
+  font-size:.78rem;font-weight:800;letter-spacing:.01em;line-height:1;touch-action:manipulation;white-space:nowrap;
   transition:border-color .15s,background .15s,color .15s}
 .lang-pill.active{background:linear-gradient(180deg,#2b2415,#1c1810);border-color:var(--gold);color:var(--gold2);box-shadow:inset 0 0 0 1px rgba(212,168,75,.25)}
 .lang-pill:active{transform:translateY(1px)}
@@ -435,8 +441,12 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
 .sync-actions .btn{min-height:52px}
 .sync-status{font-size:.84rem;color:#cfd5df;background:#12161c;border:1px dashed var(--line2);border-radius:10px;padding:8px 11px;line-height:1.5}
 @media (max-width:640px){
-  .lang-pill{min-height:28px;padding:0 10px;font-size:.7rem}
+  .lang-pill{min-height:30px;padding:0 9px;font-size:.72rem}
   .lang-bar{gap:5px}
+}
+@media (max-width:360px){
+  .lang-pill{padding:0 7px;font-size:.66rem}
+  .lang-bar{gap:4px}
 }
 @media (max-height:520px){
   .lang-bar{margin-top:-6px}
@@ -472,11 +482,11 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       <button type="button" class="tab active" id="tabCode" data-tab="code" role="tab" aria-selected="true">🔢 4자리 번호 출석</button>
     </div>
     <div class="lang-bar" id="langBar" role="group" aria-label="언어 선택">
-      <button type="button" class="lang-pill active" data-lang="ko" aria-pressed="true">KO</button>
+      <button type="button" class="lang-pill active" data-lang="ko" aria-pressed="true">한국어</button>
       <button type="button" class="lang-pill" data-lang="en" aria-pressed="false">EN</button>
-      <button type="button" class="lang-pill" data-lang="th" aria-pressed="false">TH</button>
-      <button type="button" class="lang-pill" data-lang="zh" aria-pressed="false">ZH</button>
-      <button type="button" class="lang-pill" data-lang="ja" aria-pressed="false">JA</button>
+      <button type="button" class="lang-pill" data-lang="th" aria-pressed="false">ไทย</button>
+      <button type="button" class="lang-pill" data-lang="zh" aria-pressed="false">中文</button>
+      <button type="button" class="lang-pill" data-lang="ja" aria-pressed="false">日本語</button>
     </div>
 
     <div id="fallbackNote" class="fallback-note" hidden>
@@ -528,7 +538,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     </section>
   </main>
 
-  <footer class="footer-line">출석 키오스크 v2.0 · 🔒 이 기기·관장님 구글 시트에만 저장</footer>
+  <footer class="footer-line">출석 키오스크 v2.1 · 🔒 이 기기·관장님 구글 시트에만 저장</footer>
 </div>
 
 <!-- ============ 출석 결과 오버레이 ============ -->
@@ -745,7 +755,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
             </div>
             <div class="set-card">
               <h4>🔊 소리와 안내</h4>
-              <label class="switch-row"><input type="checkbox" id="setVoice"><span>출석하면 이름을 소리로 읽어 줍니다 (한국어 음성)</span></label>
+              <label class="switch-row"><input type="checkbox" id="setVoice"><span>출석하면 이름을 소리/음성으로 안내합니다 (한국어·영어·태국어·중국어·일본어 내장 음성)</span></label>
               <label class="switch-row"><input type="checkbox" id="setSound"><span>출석 완료 효과음 재생</span></label>
               <label class="switch-row"><input type="checkbox" id="setMirror"><span>카메라 화면 좌우 반전 (거울처럼)</span></label>
             </div>
@@ -858,7 +868,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
   /* =====================================================================
      0. 상수 · 유틸
      ===================================================================== */
-  const APP_VERSION = '2.0';
+  const APP_VERSION = '2.1';
   const STORAGE_KEY = 'jewang_attendance_kiosk_v1';
   const FACE_SOURCES = [
     { lib: 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.min.js',
@@ -915,7 +925,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       'fb_file': '파일로 열어서 카메라를 쓸 수 없어요 · 4자리 번호로 출석됩니다 (얼굴 인식은 https 주소에서)',
       'fb_insecure': '이 주소(http)에서는 카메라를 쓸 수 없어요. 4자리 번호로 출석됩니다. (https 주소에서 얼굴 인식이 켜져요)',
       'fb_nocamapi': '이 브라우저에서는 카메라를 쓸 수 없어요. 4자리 번호로 출석됩니다.',
-      'fb_no-faces': '아직 등록된 얼굴이 없어요. 4자리 번호로 출석됩니다. (관장님 관리 → 수련생 → 📷 얼굴 등록)',
+      'fb_no-faces': '등록된 얼굴이 없어요. 4자리 번호로 출석해 주세요.',
       'fb_camera-denied': '카메라 권한이 허용되지 않아 4자리 번호 출석으로 바꿨어요.',
       'fb_camera-notfound': '카메라를 찾을 수 없어 4자리 번호 출석으로 바꿨어요.',
       'fb_camera-busy': '카메라를 켤 수 없어 4자리 번호 출석으로 바꿨어요.',
@@ -930,7 +940,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       'fd_nocamapi_title': '이 브라우저에서는 카메라를 못 써요',
       'fd_nocamapi_msg': 'Chrome 최신 버전에서 다시 열어 주세요. 지금은 4자리 번호로 출석해 주세요.',
       'fd_no-faces_title': '등록된 얼굴이 없습니다',
-      'fd_no-faces_msg': '관장님 관리 → 수련생 → 📷 얼굴 등록을 하면 얼굴 인식 출석이 켜져요.<br>지금은 <b>4자리 번호</b>를 눌러 출석해 주세요.',
+      'fd_no-faces_msg': '등록된 얼굴이 아직 없어요.<br><b>4자리 번호</b>를 눌러 출석해 주세요.',
       'fd_camera-denied_title': '카메라 권한이 필요해요',
       'fd_camera-denied_msg': 'Chrome 주소창 왼쪽 자물쇠(또는 ⓘ) → 권한 → <b>카메라 허용</b>으로 바꾼 뒤 <b>다시 시도</b>를 눌러 주세요.<br>지금은 4자리 번호로 출석해 주세요.',
       'fd_camera-notfound_title': '카메라를 찾을 수 없어요',
@@ -1002,7 +1012,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       'fb_file': 'Opened as a file, so the camera is unavailable · Use the 4-digit number (face recognition needs an https address)',
       'fb_insecure': 'The camera can\'t be used on this (http) address. Use the 4-digit number. (Face recognition works on https.)',
       'fb_nocamapi': 'This browser can\'t use the camera. Use the 4-digit number.',
-      'fb_no-faces': 'No faces registered yet. Use the 4-digit number. (Owner → Members → 📷 Register face)',
+      'fb_no-faces': 'No faces registered yet. Please use your 4-digit number.',
       'fb_camera-denied': 'Camera permission was not granted, so switched to 4-digit check-in.',
       'fb_camera-notfound': 'No camera found, so switched to 4-digit check-in.',
       'fb_camera-busy': 'The camera could not be started, so switched to 4-digit check-in.',
@@ -1017,7 +1027,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       'fd_nocamapi_title': 'This browser can\'t use the camera',
       'fd_nocamapi_msg': 'Please open it in the latest Chrome. For now, use the 4-digit number.',
       'fd_no-faces_title': 'No faces registered',
-      'fd_no-faces_msg': 'Once faces are registered (Owner → Members → 📷 Register face), face check-in turns on.<br>For now, tap the <b>4-digit number</b> to check in.',
+      'fd_no-faces_msg': 'No faces registered yet.<br>Please tap the <b>4-digit number</b> to check in.',
       'fd_camera-denied_title': 'Camera permission needed',
       'fd_camera-denied_msg': 'In Chrome, tap the lock (or ⓘ) left of the address → Permissions → <b>Allow camera</b>, then tap <b>Try Again</b>.<br>For now, use the 4-digit number.',
       'fd_camera-notfound_title': 'No camera found',
@@ -1089,7 +1099,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       'fb_file': 'เปิดเป็นไฟล์จึงใช้กล้องไม่ได้ · ใช้เลข 4 หลักเช็กอินได้ (การสแกนใบหน้าต้องเปิดผ่าน https)',
       'fb_insecure': 'ที่อยู่ http นี้ใช้กล้องไม่ได้ ใช้เลข 4 หลักเช็กอินได้ (การสแกนใบหน้าใช้ได้ที่ https)',
       'fb_nocamapi': 'เบราว์เซอร์นี้ใช้กล้องไม่ได้ ใช้เลข 4 หลักเช็กอินได้',
-      'fb_no-faces': 'ยังไม่มีใบหน้าที่ลงทะเบียน ใช้เลข 4 หลักเช็กอินได้ (เจ้าของ → สมาชิก → 📷 ลงทะเบียนใบหน้า)',
+      'fb_no-faces': 'ยังไม่มีใบหน้าที่ลงทะเบียน กรุณาใช้เลข 4 หลักเช็กอิน',
       'fb_camera-denied': 'ไม่ได้รับอนุญาตให้ใช้กล้อง จึงสลับเป็นเช็กอินด้วยเลข 4 หลัก',
       'fb_camera-notfound': 'ไม่พบกล้อง จึงสลับเป็นเช็กอินด้วยเลข 4 หลัก',
       'fb_camera-busy': 'เปิดกล้องไม่ได้ จึงสลับเป็นเช็กอินด้วยเลข 4 หลัก',
@@ -1104,7 +1114,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       'fd_nocamapi_title': 'เบราว์เซอร์นี้ใช้กล้องไม่ได้',
       'fd_nocamapi_msg': 'กรุณาเปิดด้วย Chrome เวอร์ชันล่าสุด ตอนนี้กรุณาเช็กอินด้วยเลข 4 หลัก',
       'fd_no-faces_title': 'ยังไม่มีใบหน้าที่ลงทะเบียน',
-      'fd_no-faces_msg': 'เมื่อลงทะเบียนใบหน้าแล้ว (เจ้าของ → สมาชิก → 📷 ลงทะเบียนใบหน้า) การสแกนใบหน้าจะเปิดใช้ได้<br>ตอนนี้กรุณากด <b>เลข 4 หลัก</b> เพื่อเช็กอิน',
+      'fd_no-faces_msg': 'ยังไม่มีใบหน้าที่ลงทะเบียน<br>กรุณากด <b>เลข 4 หลัก</b> เพื่อเช็กอิน',
       'fd_camera-denied_title': 'ต้องอนุญาตให้ใช้กล้อง',
       'fd_camera-denied_msg': 'แตะรูปกุญแจ (หรือ ⓘ) ด้านซ้ายของแถบที่อยู่ Chrome → สิทธิ์ → <b>อนุญาตกล้อง</b> แล้วกด <b>ลองอีกครั้ง</b><br>ตอนนี้กรุณาเช็กอินด้วยเลข 4 หลัก',
       'fd_camera-notfound_title': 'ไม่พบกล้อง',
@@ -1176,7 +1186,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       'fb_file': '目前以檔案開啟，無法使用相機 · 請用4位數號碼簽到（人臉辨識需使用 https 網址）',
       'fb_insecure': '此 http 網址無法使用相機。請用4位數號碼簽到。（人臉辨識需 https 網址）',
       'fb_nocamapi': '此瀏覽器無法使用相機。請用4位數號碼簽到。',
-      'fb_no-faces': '尚未登錄人臉。請用4位數號碼簽到。（館長管理 → 學員 → 📷 登錄人臉）',
+      'fb_no-faces': '尚未登錄人臉。請用4位數號碼簽到。',
       'fb_camera-denied': '未允許相機權限，已改用4位數號碼簽到。',
       'fb_camera-notfound': '找不到相機，已改用4位數號碼簽到。',
       'fb_camera-busy': '無法啟動相機，已改用4位數號碼簽到。',
@@ -1191,7 +1201,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       'fd_nocamapi_title': '此瀏覽器無法使用相機',
       'fd_nocamapi_msg': '請用最新版 Chrome 重新開啟。現在請用4位數號碼簽到。',
       'fd_no-faces_title': '尚未登錄人臉',
-      'fd_no-faces_msg': '完成人臉登錄後（館長管理 → 學員 → 📷 登錄人臉），人臉辨識簽到即可使用。<br>現在請按 <b>4位數號碼</b>簽到。',
+      'fd_no-faces_msg': '尚未登錄人臉。<br>請按 <b>4位數號碼</b>簽到。',
       'fd_camera-denied_title': '需要相機權限',
       'fd_camera-denied_msg': '在 Chrome 網址列左側的鎖頭（或 ⓘ）→ 權限 → <b>允許相機</b>，然後按 <b>重試</b>。<br>現在請用4位數號碼簽到。',
       'fd_camera-notfound_title': '找不到相機',
@@ -1263,7 +1273,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       'fb_file': 'ファイルとして開いているためカメラは使えません · 4桁番号でチェックインできます（顔認証は https アドレスで）',
       'fb_insecure': 'この http アドレスではカメラを使えません。4桁番号でチェックインしてください。（顔認証は https で有効）',
       'fb_nocamapi': 'このブラウザではカメラを使えません。4桁番号でチェックインしてください。',
-      'fb_no-faces': '登録された顔がまだありません。4桁番号でチェックインしてください。（館長管理 → 会員 → 📷 顔登録）',
+      'fb_no-faces': '登録された顔がまだありません。4桁番号でチェックインしてください。',
       'fb_camera-denied': 'カメラの許可がなかったため、4桁番号チェックインに切り替えました。',
       'fb_camera-notfound': 'カメラが見つからないため、4桁番号チェックインに切り替えました。',
       'fb_camera-busy': 'カメラを起動できないため、4桁番号チェックインに切り替えました。',
@@ -1278,7 +1288,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       'fd_nocamapi_title': 'このブラウザではカメラを使えません',
       'fd_nocamapi_msg': '最新の Chrome で開き直してください。今は4桁番号でチェックインしてください。',
       'fd_no-faces_title': '登録された顔がありません',
-      'fd_no-faces_msg': '館長管理 → 会員 → 📷 顔登録 をすると顔認証チェックインが有効になります。<br>今は <b>4桁番号</b>を押してチェックインしてください。',
+      'fd_no-faces_msg': '登録された顔がまだありません。<br><b>4桁番号</b>を押してチェックインしてください。',
       'fd_camera-denied_title': 'カメラの許可が必要です',
       'fd_camera-denied_msg': 'Chrome のアドレスバー左の鍵（または ⓘ）→ 権限 → <b>カメラを許可</b> にしてから <b>再試行</b> を押してください。<br>今は4桁番号でチェックインしてください。',
       'fd_camera-notfound_title': 'カメラが見つかりません',
@@ -1713,21 +1723,147 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       tone(ctx, 147, t + 0.16, 0.22, 0.12, 'square');
     } catch (e) {}
   }
+  /* ---------- v2.1: 5개국어 내장 환영 음성 (audio/checkin_{lang}.mp3) ----------
+     · EN·TH·ZH·JA : 내장 MP3 우선 재생 → 실패(파일 없음·차단·오류) 시에만 기기 TTS(speechSynthesis) 폴백
+     · KO          : 기기 한국어 TTS("{name}님, 출석 완료되었습니다!") 우선 → 미지원·음성 없음·오류 시 checkin_ko.mp3 폴백
+     · 언어 버튼(한국어·EN·ไทย·中文·日本語)을 누르면 그 언어 환영 음성을 한 번 미리 들려줌 (settings.voice가 켜져 있을 때만)
+     · 첫 터치에서 오디오를 미리 열어(unlock) 안드로이드 Chrome 자동재생 차단을 피함
+     · settings.voice를 끄면 MP3·TTS 모두 재생하지 않습니다. (금액·미납은 어떤 언어로도 말하지 않음) */
+  const WELCOME_AUDIO = {
+    ko: 'audio/checkin_ko.mp3', en: 'audio/checkin_en.mp3', th: 'audio/checkin_th.mp3', zh: 'audio/checkin_zh.mp3', ja: 'audio/checkin_ja.mp3'
+  };
+  let welcomeAudioEl = null;
+  let welcomeAudioUnlocked = false;
+  let welcomePlaySeq = 0;
+  let koSpeakSeq = 0;
+  let koSpeakTimer = null;
+
+  function welcomeAudioSrc(lang) { return WELCOME_AUDIO[lang] || WELCOME_AUDIO.ko; }
+  function getWelcomeAudioEl() {
+    try {
+      if (!welcomeAudioEl) {
+        welcomeAudioEl = new Audio();
+        welcomeAudioEl.preload = 'auto';
+        welcomeAudioEl.setAttribute('playsinline', '');
+      }
+      return welcomeAudioEl;
+    } catch (e) { return null; }
+  }
+  /** 첫 사용자 터치/클릭에서 호출: 조용히(muted) 한 번 재생했다 멈춰 오디오 재생 권한을 열어 둡니다. */
+  function unlockWelcomeAudio() {
+    if (welcomeAudioUnlocked) return;
+    welcomeAudioUnlocked = true;
+    try { getAudioCtx(); } catch (e) {}
+    try {
+      const a = getWelcomeAudioEl();
+      if (!a) return;
+      if (!a.getAttribute('src')) { try { a.src = welcomeAudioSrc(uiLang); } catch (e) {} }
+      a.muted = true;
+      const p = a.play();
+      if (p && typeof p.then === 'function') {
+        p.then(function () {
+          try { if (a.muted) { a.pause(); a.currentTime = 0; a.muted = false; } } catch (e) {}
+        }).catch(function () { try { a.muted = false; } catch (e) {} });
+      } else { try { a.pause(); a.currentTime = 0; a.muted = false; } catch (e) {} }
+    } catch (e) { try { if (welcomeAudioEl) welcomeAudioEl.muted = false; } catch (e2) {} }
+  }
+  /**
+   * audio/checkin_{lang}.mp3 재생.
+   * 재생을 시작하지 못하면(파일 없음·차단·오류) opts.onFail()을 한 번만 호출합니다. 모든 오류는 try/catch로 안전하게 감쌉니다.
+   */
+  function playWelcomeAudio(lang, opts) {
+    opts = opts || {};
+    if (!state || !state.settings.voice) return false;
+    const a = getWelcomeAudioEl();
+    if (!a) { if (typeof opts.onFail === 'function') { try { opts.onFail(); } catch (e) {} } return false; }
+    const seq = ++welcomePlaySeq;
+    let failed = false;
+    function fail() {
+      if (failed || seq !== welcomePlaySeq) return;
+      failed = true;
+      if (typeof opts.onFail === 'function') { try { opts.onFail(); } catch (e) {} }
+    }
+    try {
+      try { a.pause(); } catch (e) {}
+      a.onerror = function () { fail(); };
+      a.muted = false;
+      a.volume = (opts.volume == null) ? 1 : opts.volume;
+      a.src = welcomeAudioSrc(lang);
+      try { a.currentTime = 0; } catch (e) {}
+      const p = a.play();
+      if (p && typeof p.then === 'function') {
+        p.then(function () { if (seq === welcomePlaySeq) { try { a.onerror = null; } catch (e) {} } })
+         .catch(function () { fail(); });
+      }
+      return true;
+    } catch (e) { fail(); return false; }
+  }
+  /** 언어 버튼을 눌렀을 때 그 언어 환영 음성을 작게 한 번 미리 들려줍니다. (음성 설정이 꺼져 있으면 재생 안 함) */
+  function previewWelcomeAudio(lang) {
+    if (!state || !state.settings.voice) return;
+    try { playWelcomeAudio(lang, { preview: true, volume: 0.9 }); } catch (e) {}
+  }
+  /** 기기 TTS(speechSynthesis)로 한 번 말합니다. 미지원·오류 시 false. */
+  function speakDeviceTTS(text, lang) {
+    try {
+      if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return false;
+      const synth = window.speechSynthesis;
+      const voices = (typeof synth.getVoices === 'function') ? (synth.getVoices() || []) : [];
+      const prefix = String(lang || '').slice(0, 2).toLowerCase();
+      const match = voices.filter(function (v) { return String(v.lang || '').toLowerCase().indexOf(prefix) === 0; })[0];
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = lang; u.rate = 1; u.pitch = 1; u.volume = 1;
+      if (match) u.voice = match;
+      try { synth.cancel(); } catch (e) {}
+      synth.speak(u);
+      return true;
+    } catch (e) { return false; }
+  }
+  /** KO: 기기 한국어 TTS 우선 시도. 시작하지 못하면(미지원·음성 없음·오류·1.5초 무응답) checkin_ko.mp3로 자동 폴백. */
+  function speakKoreanCheckin(name) {
+    const seq = ++koSpeakSeq;
+    let started = false;
+    function fallbackToMp3() {
+      if (started || seq !== koSpeakSeq) return;
+      clearTimeout(koSpeakTimer);
+      try { if (window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) return; } catch (e) {}
+      try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+      playWelcomeAudio('ko');
+    }
+    try {
+      if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return false;
+      const synth = window.speechSynthesis;
+      const voices = (typeof synth.getVoices === 'function') ? (synth.getVoices() || []) : [];
+      const koVoice = voices.filter(function (v) { return String(v.lang || '').toLowerCase().indexOf('ko') === 0; })[0];
+      if (voices.length > 0 && !koVoice) return false;   // 기기에 한국어 음성이 없음 → 내장 MP3
+      const u = new SpeechSynthesisUtterance(t('tts', { name: name }));
+      u.lang = 'ko-KR'; u.rate = 1; u.pitch = 1; u.volume = 1;
+      if (koVoice) u.voice = koVoice;
+      u.onstart = function () { if (seq !== koSpeakSeq) return; started = true; clearTimeout(koSpeakTimer); };
+      u.onerror = function () { fallbackToMp3(); };
+      try { synth.cancel(); } catch (e) {}
+      synth.speak(u);
+      clearTimeout(koSpeakTimer);
+      koSpeakTimer = setTimeout(fallbackToMp3, 1500);   // 일부 기기는 조용히 실패 → MP3로 폴백
+      return true;
+    } catch (e) { return false; }
+  }
+  /** 출석 완료 인사 — 5개국어 (음성 설정이 꺼져 있으면 아무것도 재생하지 않음) */
   function speakCheckin(member) {
     if (!state || !state.settings.voice) return;
-    try {
-      if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return;
-      const name = cleanName(member.name);
-      const lang = LANG_SPEECH[uiLang] || 'ko-KR';
-      const u = new SpeechSynthesisUtterance(t('tts', { name: name }));
-      u.lang = lang; u.rate = 1; u.pitch = 1; u.volume = 1;
-      const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-      const prefix = lang.slice(0, 2).toLowerCase();
-      const match = voices.filter(function (v) { return String(v.lang || '').toLowerCase().indexOf(prefix) === 0; })[0];
-      if (match) u.voice = match;   // 그 언어 음성이 없으면 브라우저 기본 음성으로 조용히 처리됩니다
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(u);
-    } catch (e) {}
+    const name = cleanName(member ? member.name : '');
+    const lang = LANGS.indexOf(uiLang) >= 0 ? uiLang : 'ko';
+    if (lang === 'ko') {
+      if (!speakKoreanCheckin(name)) playWelcomeAudio('ko');
+      return;
+    }
+    playWelcomeAudio(lang, {
+      onFail: function () {
+        // 내장 MP3를 못 재생(파일 없음·차단 등)할 때만 기기 TTS로 폴백
+        if (!state || !state.settings.voice) return;
+        speakDeviceTTS(t('tts', { name: name }), LANG_SPEECH[lang] || 'en-US');
+      }
+    });
   }
 
   /* =====================================================================
@@ -1770,7 +1906,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     file: { title: '지금은 파일로 열려 있어요', msg: '안드로이드 Chrome은 내 저장소에서 연 파일(파일 주소)의 카메라를 막아 두었어요. 4자리 번호 출석은 지금 바로 됩니다.<br>얼굴 인식을 쓰려면 이 파일을 <b>https:// 주소</b>로 올려서 여세요. (README_설치안내.md 참고)' },
     insecure: { title: 'http 주소에서는 카메라를 쓸 수 없어요', msg: '카메라는 https:// 주소에서만 켜집니다. 지금은 4자리 번호로 출석해 주세요.' },
     nocamapi: { title: '이 브라우저에서는 카메라를 못 써요', msg: 'Chrome 최신 버전에서 다시 열어 주세요. 지금은 4자리 번호로 출석해 주세요.' },
-    'no-faces': { title: '등록된 얼굴이 없습니다', msg: '관장님 관리 → 수련생 → 📷 얼굴 등록을 하면 얼굴 인식 출석이 켜져요.<br>지금은 <b>4자리 번호</b>를 눌러 출석해 주세요.' },
+    'no-faces': { title: '등록된 얼굴이 없습니다', msg: '등록된 얼굴이 아직 없어요.<br><b>4자리 번호</b>를 눌러 출석해 주세요.' },
     'camera-denied': { title: '카메라 권한이 필요해요', msg: 'Chrome 주소창 왼쪽 자물쇠(또는 ⓘ) → 권한 → <b>카메라 허용</b>으로 바꾼 뒤 <b>다시 시도</b>를 눌러 주세요.<br>지금은 4자리 번호로 출석해 주세요.' },
     'camera-notfound': { title: '카메라를 찾을 수 없어요', msg: '이 기기에 앞쪽 카메라가 없거나 카메라가 꺼져 있어요. 지금은 4자리 번호로 출석해 주세요.' },
     'camera-busy': { title: '카메라가 다른 앱에서 쓰이고 있어요', msg: '다른 앱(카메라·영상통화 등)을 닫고 <b>다시 시도</b>를 눌러 주세요. 지금은 4자리 번호로 출석해 주세요.' },
@@ -1835,7 +1971,8 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     setFaceStatusKey(kindMap[reason] || 'err', (t(key) === key) ? 'status_unavailable' : key);
     setFacePanelMessage(reason);
     setFaceDetected(false);
-    showFallbackNote(reason);
+    // 등록된 얼굴 없음(no-faces)은 수련생 화면 위쪽 노란 배너 없이 얼굴 탭 안 안내(faceMessage)로만 보여 줍니다.
+    if (reason === 'no-faces') hideFallbackNote(); else showFallbackNote(reason);
     highlightCodeTab();
     if (opts.autoSwitch && activeTab === 'face') setActiveTab('code', { auto: true });
   }
@@ -3409,7 +3546,9 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     // 다국어 (언어 선택 pill — 출석 화면만 번역, 관장님 관리는 한국어)
     $('#langBar').addEventListener('click', function (e) {
       const b = e.target.closest ? e.target.closest('.lang-pill') : null;
-      if (b) setLang(b.dataset.lang);
+      if (!b) return;
+      setLang(b.dataset.lang);
+      previewWelcomeAudio(b.dataset.lang);   // 사용자가 직접 언어 버튼을 눌렀을 때만 그 언어 환영 음성을 한 번 미리 들려줌
     });
 
     // ☁️ 구글 시트 실시간 연동 (v2.0)
@@ -3451,9 +3590,10 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     $('#btnRegReset').addEventListener('click', regResetShots);
     $('#btnRegSave').addEventListener('click', regSave);
 
-    // 키보드 · 오디오 잠금 해제
+    // 키보드 · 오디오 잠금 해제 (Web Audio + 내장 환영 음성 <audio> 언락)
     document.addEventListener('keydown', onKeydown);
-    document.addEventListener('pointerdown', function () { getAudioCtx(); }, { passive: true });
+    document.addEventListener('pointerdown', function () { getAudioCtx(); unlockWelcomeAudio(); }, { passive: true });
+    document.addEventListener('keydown', function () { unlockWelcomeAudio(); }, { passive: true });
   }
 
   /* =====================================================================
@@ -4132,10 +4272,11 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       showFallbackNote(envErr);
       highlightCodeTab();
     } else {
+      // v2.1: 등록된 얼굴이 없을 때는 기본 4자리 화면을 깔끔하게 둡니다.
+      // (안내는 얼굴 인식 출석 탭을 눌렀을 때 얼굴 탭 안에서만 보여 줍니다)
       setFaceStatusKey('warn', 'status_no_faces');
       setFacePanelMessage('no-faces');
-      showFallbackNote('no-faces');
-      highlightCodeTab();
+      hideFallbackNote();
     }
   }
 

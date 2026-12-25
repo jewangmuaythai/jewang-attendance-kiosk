@@ -4,15 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#111317">
-<meta name="description" content="무에타이 제왕회관 0원 출석 키오스크 v1 — 얼굴 인식 + 4자리 번호 출석. 모든 기록은 이 기기에만 저장됩니다.">
+<meta name="description" content="무에타이 제왕회관 0원 출석 키오스크 v1.1 — 얼굴 인식 + 4자리 번호 출석 + 회비 납부 관리. 모든 기록은 이 기기에만 저장됩니다.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>무에타이 제왕회관 출석 키오스크</title>
 <!--
-  무에타이 제왕회관 출석 키오스크 v1.0
+  무에타이 제왕회관 출석 키오스크 v1.1
   - 단일 HTML 파일 · 서버 없음 · 0원
-  - 모든 데이터(수련생·출석·얼굴 특징값·설정)는 이 기기의 localStorage에만 저장됩니다.
+  - 모든 데이터(수련생·출석·얼굴 특징값·회비 납부 내역·설정)는 이 기기의 localStorage에만 저장됩니다.
+  - v1.1 추가: 회비 납부일·금액·메모, 납부 처리(만료일 +1개월 연장), 💰 회비 관리 탭, 회비 CSV 내보내기
   - 4자리 번호 출석은 파일을 그대로 열어도(file://) 바로 동작합니다.
   - 얼굴 인식은 https:// 주소에서 네트워크로 face-api.js(CDN)와 모델을 불러와 동작합니다.
 -->
@@ -47,10 +48,18 @@ input,select,textarea{font-family:inherit}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;
   padding:8px clamp(12px,2vw,24px);border-bottom:1px solid #222831;background:rgba(14,16,20,.92);flex:0 0 auto}
 .brand{display:flex;align-items:center;gap:12px;min-width:0}
-.brand-mark{width:clamp(42px,6vh,56px);height:clamp(42px,6vh,56px);flex:0 0 auto;border-radius:14px;
-  background:linear-gradient(160deg,#261f10,#16120a);border:2px solid var(--gold);color:var(--gold2);
-  display:flex;align-items:center;justify-content:center;font-weight:900;font-size:clamp(1.35rem,3.4vh,1.85rem);
-  box-shadow:0 0 0 1px rgba(212,168,75,.2), inset 0 0 18px rgba(212,168,75,.18)}
+.brand-mark-wrap{position:relative;flex:0 0 auto;width:clamp(52px,7.2vh,58px);height:clamp(52px,7.2vh,58px);display:flex;align-items:center;justify-content:center;border-radius:14px;cursor:pointer;touch-action:manipulation;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.brand-mark{height:clamp(42px,6.2vh,54px);width:auto;display:block;object-fit:contain;pointer-events:none;
+  filter:drop-shadow(0 2px 8px rgba(0,0,0,.6)) drop-shadow(0 0 10px rgba(212,168,75,.18))}
+.brand-mark-wrap.pressing{background:rgba(212,168,75,.08)}
+.brand-mark-wrap.pressing .brand-mark{filter:drop-shadow(0 0 10px rgba(240,199,106,.6))}
+.brand-ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none;opacity:0;transition:opacity .15s}
+.brand-ring circle{fill:none;stroke-width:2.6;stroke-linecap:round}
+.brand-ring .ring-bg{stroke:rgba(212,168,75,.16)}
+.brand-ring .ring-fg{stroke:var(--gold2);stroke-dasharray:188.5;stroke-dashoffset:188.5}
+.brand-mark-wrap.pressing .brand-ring{opacity:1}
+.brand-mark-wrap.pressing .brand-ring .ring-fg{animation:ringFill 2s linear forwards}
+@keyframes ringFill{from{stroke-dashoffset:188.5}to{stroke-dashoffset:0}}
 .brand-text{min-width:0}
 .brand-name{font-size:clamp(1.02rem,2.6vh,1.5rem);font-weight:900;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brand-sub{font-size:clamp(9px,1.4vh,12px);color:var(--dim);letter-spacing:.16em;text-transform:uppercase}
@@ -58,8 +67,6 @@ input,select,textarea{font-family:inherit}
 .clock{text-align:right;line-height:1.1}
 #clockTime{font-size:clamp(1.3rem,3.6vh,2.15rem);font-weight:800;color:var(--gold2);font-variant-numeric:tabular-nums;letter-spacing:.02em}
 #clockDate{font-size:clamp(10px,1.5vh,13px);color:var(--dim);margin-top:2px;white-space:nowrap}
-.btn-admin{min-height:56px;padding:0 18px;border-radius:14px;border:2px solid var(--gold);background:#1b1710;color:var(--gold2);font-weight:800;font-size:clamp(.92rem,1.9vh,1.08rem);white-space:nowrap}
-.btn-admin:active{transform:translateY(1px)}
 
 .kiosk{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding:clamp(8px,1.5vh,16px) clamp(10px,2vw,24px) 4px;gap:clamp(7px,1.3vh,14px);width:100%;max-width:1500px;margin:0 auto}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:0 0 auto}
@@ -148,13 +155,13 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
 @media (max-width:640px){
   .topbar{padding:8px 10px;gap:6px}
   .brand{gap:8px}
-  .brand-mark{width:40px;height:40px;font-size:1.25rem;border-radius:12px}
+  .brand-mark-wrap{width:52px;height:52px}
+  .brand-mark{height:44px}
   .brand-sub{display:none}
   .brand-name{font-size:.98rem}
   #clockDate{display:none}
   #clockTime{font-size:1.05rem}
   .top-right{gap:6px}
-  .btn-admin{padding:0 11px;font-size:.84rem}
   .tabs{gap:8px}
   .tab{font-size:.9rem;min-height:60px;gap:4px;padding:6px 4px}
   .footer-line{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -163,9 +170,9 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
   .brand-sub{display:none}
   #clockDate{display:none}
   .topbar{padding:4px 12px}
-  .brand-mark{width:42px;height:42px}
+  .brand-mark-wrap{width:50px;height:50px}
+  .brand-mark{height:40px}
   .tab{min-height:52px}
-  .btn-admin{min-height:48px}
   .footer-line{display:none}
   .keypad button{min-height:52px}
 }
@@ -360,10 +367,43 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
 .toast.error{border-color:#8a3232;background:#341718}
 .toast.info{border-color:var(--gold-dim);background:#241d0f}
 
-/* 좁은 화면(폰 세로): 관리 탭 4개를 한 줄에 */
+/* ================= FEE MANAGEMENT (v1.1) ================= */
+.btn.fee{background:linear-gradient(180deg,#3a7bd5,#2a5fa8);border-color:#6ea8f0;color:#fff}
+.fee-sum-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.fee-sum{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.fee-sum-label{font-size:.8rem;color:var(--dim);font-weight:800}
+.fee-sum-num{font-size:clamp(1.25rem,3.2vw,1.6rem);font-weight:900;color:var(--text);font-variant-numeric:tabular-nums;margin-top:2px}
+.fee-sum-num.gold{color:var(--gold2)}
+.fee-sum-sub{font-size:.78rem;color:var(--dim2);margin-top:2px}
+.fee-sum.warn .fee-sum-num{color:var(--amber)}
+.fee-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.fee-filters{display:flex;gap:6px;flex-wrap:wrap}
+.fee-filter{min-height:48px;padding:0 14px;border-radius:999px;border:1px solid var(--line2);background:#161a21;color:var(--dim);font-weight:800;font-size:.88rem;white-space:nowrap}
+.fee-filter.active{background:linear-gradient(180deg,#2b2415,#1c1810);border-color:var(--gold);color:var(--gold2)}
+.fee-list{display:flex;flex-direction:column;gap:8px}
+.fee-row{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.fee-row-main{min-width:180px;flex:1 1 220px}
+.fee-row-name{font-weight:900;font-size:1rem;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.fee-row-sub{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.82rem;color:var(--dim);margin-top:4px}
+.fee-row-actions{display:flex;gap:8px;flex-wrap:wrap}
+.fee-hist-row{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px}
+.fee-hist-date{font-weight:900;color:var(--gold2);font-variant-numeric:tabular-nums}
+.fee-hist-name{font-weight:800}
+.fee-hist-amt{font-weight:900;color:var(--gold2);font-variant-numeric:tabular-nums}
+.fee-hist-memo{color:var(--dim2);font-size:.82rem}
+.fee-hist-row .fee-del{margin-left:auto}
+.result-fee{font-size:clamp(.76rem,1.7vh,.88rem);font-weight:700;color:#cfe9dd;background:rgba(0,0,0,.24);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:5px 12px;max-width:100%}
+#payModal{z-index:950}
+.modal-card.pay-card{width:min(560px,100%)}
+.pay-info{font-size:.86rem;color:var(--dim);background:#151920;border:1px dashed var(--line2);border-radius:12px;padding:8px 12px;margin-bottom:10px}
+.pay-extend-preview{font-size:.84rem;color:var(--gold2);font-weight:800;margin-top:2px;display:inline-block}
+.m-fee-chips{margin-top:6px}
+
+/* 좁은 화면(폰 세로): 관리 탭 5개 */
 @media (max-width:640px){
   .admin-tabs{padding:8px 8px 0;gap:4px}
-  .admin-tab{padding:0 8px;font-size:.8rem}
+  .admin-tab{padding:0 9px;font-size:.8rem}
+  .fee-filter{min-height:46px;padding:0 11px;font-size:.82rem}
 }
 </style>
 </head>
@@ -371,7 +411,10 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
 <div id="app">
   <header class="topbar">
     <div class="brand">
-      <div class="brand-mark" aria-hidden="true">제</div>
+      <span class="brand-mark-wrap" id="brandMarkWrap" title="관리자 열기: 2초 길게 누르기 · 3번 클릭 · Ctrl+Shift+A">
+        <img class="brand-mark" id="brandMark" alt="제왕회관 공식 마크" src="data:image/png;base64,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">
+        <svg class="brand-ring" viewBox="0 0 64 64" aria-hidden="true"><circle class="ring-bg" cx="32" cy="32" r="30"></circle><circle class="ring-fg" id="brandRingFg" cx="32" cy="32" r="30"></circle></svg>
+      </span>
       <div class="brand-text">
         <div class="brand-name">무에타이 제왕회관</div>
         <div class="brand-sub">출석 키오스크 · ATTENDANCE</div>
@@ -382,7 +425,6 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
         <div id="clockTime">--:--:--</div>
         <div id="clockDate"></div>
       </div>
-      <button type="button" id="btnAdmin" class="btn-admin">⚙ 관장님 관리</button>
     </div>
   </header>
 
@@ -441,7 +483,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     </section>
   </main>
 
-  <footer class="footer-line">출석 키오스크 v1.0 · 🔒 모든 기록은 이 기기에만 저장됩니다 (서버 전송 없음)</footer>
+  <footer class="footer-line">출석 키오스크 v1.1 · 🔒 모든 기록은 이 기기에만 저장됩니다 (서버 전송 없음)</footer>
 </div>
 
 <!-- ============ 출석 결과 오버레이 ============ -->
@@ -458,6 +500,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       <div class="stat" id="resultDaysWrap"><div class="stat-num" id="resultDays">-</div><div class="stat-label" id="resultDaysLabel">만료까지</div></div>
     </div>
     <div class="result-badge" id="resultBadge" hidden></div>
+    <div class="result-fee" id="resultFee" hidden></div>
     <div class="result-method" id="resultMethod"></div>
     <div class="result-hint">화면을 누르면 닫힙니다 · 잠시 뒤 자동으로 닫혀요</div>
     <div class="result-timer"><i id="resultTimerBar"></i></div>
@@ -517,6 +560,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     <div id="adminBody" class="admin-wrap" hidden>
       <nav class="admin-tabs">
         <button type="button" class="admin-tab active" data-admin-tab="members">👥 수련생</button>
+        <button type="button" class="admin-tab" data-admin-tab="fees">💰 회비 관리</button>
         <button type="button" class="admin-tab" data-admin-tab="records">📋 출석 기록</button>
         <button type="button" class="admin-tab" data-admin-tab="backup">💾 백업·정리</button>
         <button type="button" class="admin-tab" data-admin-tab="settings">🔧 설정</button>
@@ -526,7 +570,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
         <!-- ===== 수련생 ===== -->
         <section class="admin-section" id="adminSec-members" hidden>
           <h3 class="sec-title" id="memberFormTitle">새 수련생 등록</h3>
-          <form id="memberForm" autocomplete="off">
+          <form id="memberForm" autocomplete="off" novalidate>
             <div class="form-grid">
               <label class="field"><span>이름 *</span><input id="mfName" type="text" maxlength="20" placeholder="예: 홍길동" required></label>
               <label class="field"><span>휴대폰 뒷자리 4자리 *</span><input id="mfCode" type="text" inputmode="numeric" maxlength="4" placeholder="예: 1234" required></label>
@@ -534,6 +578,10 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
                 <datalist id="groupList"><option value="일반부"></option><option value="초등부"></option><option value="중등부"></option><option value="선수부"></option><option value="취미부"></option></datalist>
               </label>
               <label class="field"><span>회원권 만료일 (선택)</span><input id="mfExpiry" type="date"></label>
+              <label class="field"><span>최근 회비 납부일 (선택)</span><input id="mfPayDate" type="date"></label>
+              <label class="field"><span>월 회비 (원, 선택)</span><input id="mfFeeAmount" type="number" inputmode="numeric" min="0" step="1000" placeholder="예: 150000"></label>
+              <label class="field"><span>매월 납부 예정일 (선택)</span><input id="mfPayDay" type="number" inputmode="numeric" min="1" max="31" step="1" placeholder="비우면 납부일과 같은 날"></label>
+              <label class="field"><span>납부 방법/메모 (선택)</span><input id="mfPayNote" type="text" maxlength="40" placeholder="예: 계좌이체 / 카드 / 현금"></label>
               <label class="field wide"><span>메모 (선택)</span><input id="mfMemo" type="text" maxlength="60" placeholder="예: 주 3회, 형제 등록"></label>
               <label class="checkbox-line wide"><input id="mfConsent" type="checkbox"><span><b>생체정보(얼굴) 수집·이용에 동의합니다.</b> — 얼굴 등록에 필요합니다. 개인정보보호법상 얼굴 같은 생체정보는 <b>민감정보</b>라 <b>별도 동의</b>가 필요해요. 얼굴 정보는 이 기기에만 저장되고 밖으로 보내지 않습니다. (서면 동의서를 함께 받아 두시길 권합니다)</span></label>
             </div>
@@ -544,6 +592,28 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
           </form>
           <div class="list-head"><h3 class="sec-title" style="margin:0">수련생 목록</h3><span id="memberListSummary" class="dim small"></span></div>
           <div id="memberList" class="member-list"></div>
+        </section>
+
+        <!-- ===== 회비 관리 ===== -->
+        <section class="admin-section" id="adminSec-fees" hidden>
+          <div class="fee-sum-grid">
+            <div class="fee-sum"><div class="fee-sum-label">이번 달 납부 합계</div><div class="fee-sum-num gold" id="feeMonthTotal">0원</div><div class="fee-sum-sub" id="feeMonthLabel"></div></div>
+            <div class="fee-sum"><div class="fee-sum-label">이번 달 납부 인원</div><div class="fee-sum-num" id="feeMonthCount">0명</div><div class="fee-sum-sub" id="feeMonthPayments">납부 0건</div></div>
+            <div class="fee-sum" id="feeNeedCard"><div class="fee-sum-label">미납/만료 임박 인원</div><div class="fee-sum-num" id="feeNeedCount">0명</div><div class="fee-sum-sub" id="feeNeedBreak">미납·만료 0 · 납부 임박 0</div></div>
+          </div>
+          <div class="fee-toolbar">
+            <div class="fee-filters" id="feeFilters">
+              <button type="button" class="fee-filter active" data-filter="all">전체</button>
+              <button type="button" class="fee-filter" data-filter="unpaid">미납·만료</button>
+              <button type="button" class="fee-filter" data-filter="soon">납부 임박(7일)</button>
+              <button type="button" class="fee-filter" data-filter="paid">완납</button>
+            </div>
+            <button type="button" class="btn sm gold" id="btnFeeCsv">⬇️ 회비 CSV 내보내기</button>
+          </div>
+          <div class="list-head"><h3 class="sec-title" style="margin:0">회비 현황</h3><span id="feeListSummary" class="dim small"></span></div>
+          <div id="feeQuickList" class="fee-list"></div>
+          <div class="list-head"><h3 class="sec-title" style="margin:0">이번 달 납부 내역</h3><span id="feeMonthHisSummary" class="dim small"></span></div>
+          <div id="feeMonthList" class="fee-list"></div>
         </section>
 
         <!-- ===== 출석 기록 ===== -->
@@ -572,12 +642,12 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
             </div>
             <div class="bk-card">
               <h4>💾 JSON 백업 (폰 바꿀 때 필수)</h4>
-              <p>수련생·얼굴 정보·출석 기록·설정을 파일 하나에 모두 담아 저장합니다. 새 기기에서 복원하면 그대로 이어서 씁니다.</p>
+              <p>수련생·얼굴 정보·출석 기록·회비 납부 내역·설정을 파일 하나에 모두 담아 저장합니다. 새 기기에서 복원하면 그대로 이어서 씁니다.</p>
               <button type="button" class="btn gold big" id="btnJson">⬇️ JSON 백업 저장</button>
             </div>
             <div class="bk-card">
               <h4>♻️ JSON 백업 복원</h4>
-              <p>이 앱에서 내보낸 JSON 백업 파일을 불러와 지금 데이터를 덮어씁니다.</p>
+              <p>이 앱에서 내보낸 JSON 백업 파일을 불러와 지금 데이터를 덮어씁니다. (회비 납부 내역·납부일·금액 포함)</p>
               <label class="btn ghost big file-btn">⬆️ JSON 백업 불러오기<input type="file" id="importJson" accept=".json,application/json" hidden></label>
             </div>
             <div class="bk-card danger-zone">
@@ -624,6 +694,37 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
             </div>
           </div>
         </section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 회비 납부 처리 모달 ============ -->
+<div id="payModal" class="modal" hidden>
+  <div class="modal-card pay-card">
+    <div class="modal-head">
+      <div class="m-title" id="payTitle">💳 오늘 납부 처리</div>
+      <button type="button" class="btn sm ghost" id="payCancelX">✕ 닫기</button>
+    </div>
+    <div class="modal-body">
+      <div class="pay-info" id="payInfo"></div>
+      <div class="form-grid">
+        <label class="field"><span>납부일 *</span><input id="payDate" type="date" required></label>
+        <label class="field"><span>납부 금액 (원) *</span><input id="payAmount" type="number" inputmode="numeric" min="0" step="1000" placeholder="예: 150000"></label>
+        <label class="field"><span>납부 방법</span>
+          <select id="payMethod">
+            <option value="현금">현금</option>
+            <option value="계좌이체">계좌이체</option>
+            <option value="카드">카드</option>
+            <option value="기타">기타</option>
+          </select>
+        </label>
+        <label class="field"><span>메모 (선택)</span><input id="payMemo" type="text" maxlength="60" placeholder="예: 12월분, 형제 할인"></label>
+        <label class="checkbox-line wide"><input id="payExtend" type="checkbox" checked><span><b>회원권 만료일도 +1개월 자동 연장</b><br><span class="pay-extend-preview" id="payExtendPreview"></span></span></label>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn gold big" id="paySave">💳 납부 저장</button>
+        <button type="button" class="btn ghost big" id="payCancel">취소</button>
       </div>
     </div>
   </div>
@@ -689,7 +790,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
   /* =====================================================================
      0. 상수 · 유틸
      ===================================================================== */
-  const APP_VERSION = '1.0';
+  const APP_VERSION = '1.1';
   const STORAGE_KEY = 'jewang_attendance_kiosk_v1';
   const FACE_SOURCES = [
     { lib: 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.min.js',
@@ -701,6 +802,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
   const RESULT_AUTO_CLOSE_MS = 4200;
   const NOTICE_AUTO_CLOSE_MS = 3000;
   const METHOD_LABEL = { face: '얼굴', code: '4자리', manual: '수동' };
+  const PAY_METHODS = ['현금', '계좌이체', '카드', '기타'];
   const WEEK_KR = ['일', '월', '화', '수', '목', '금', '토'];
 
   const $ = (sel, root) => (root || document).querySelector(sel);
@@ -730,6 +832,62 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     const today = new Date(n.getFullYear(), n.getMonth(), n.getDate());
     return Math.round((exp - today) / 86400000);
   }
+  function daysInMonthOf(y, m0) { return new Date(y, m0 + 1, 0).getDate(); }
+  function clampDayOfMonth(y, m0, day) { return Math.min(day, daysInMonthOf(y, m0)); }
+  function addOneMonthStr(dateStr) {
+    const d = parseDateKey(dateStr);
+    if (!d) return '';
+    const total = d.getMonth() + 1;
+    const ny = d.getFullYear() + Math.floor(total / 12);
+    const nm0 = total % 12;
+    return ny + '-' + pad2(nm0 + 1) + '-' + pad2(clampDayOfMonth(ny, nm0, d.getDate()));
+  }
+  function addOneMonthWithDay(dateStr, payDay) {
+    const d = parseDateKey(dateStr);
+    if (!d) return '';
+    const pd = Number(payDay);
+    const day = (Number.isInteger(pd) && pd >= 1 && pd <= 31) ? pd : d.getDate();
+    const total = d.getMonth() + 1;
+    const ny = d.getFullYear() + Math.floor(total / 12);
+    const nm0 = total % 12;
+    return ny + '-' + pad2(nm0 + 1) + '-' + pad2(clampDayOfMonth(ny, nm0, day));
+  }
+  function nextPayDueDate(m) {
+    if (!m) return '';
+    const payDate = /^\d{4}-\d{2}-\d{2}$/.test(String(m.payDate || '')) ? String(m.payDate) : '';
+    const pd = Number(m.payDay);
+    const payDay = (Number.isInteger(pd) && pd >= 1 && pd <= 31) ? pd : null;
+    if (payDate) return addOneMonthWithDay(payDate, payDay || Number(payDate.slice(8, 10)));
+    if (payDay) {
+      const n = new Date();
+      const y = n.getFullYear(), m0 = n.getMonth();
+      const thisMonth = y + '-' + pad2(m0 + 1) + '-' + pad2(clampDayOfMonth(y, m0, payDay));
+      if (thisMonth >= todayKey()) return thisMonth;
+      const total = m0 + 1;
+      const ny = y + Math.floor(total / 12), nm0 = total % 12;
+      return ny + '-' + pad2(nm0 + 1) + '-' + pad2(clampDayOfMonth(ny, nm0, payDay));
+    }
+    return '';
+  }
+  function memberFeeStatus(m) {
+    const exp = /^\d{4}-\d{2}-\d{2}$/.test(String((m && m.expiry) || '')) ? String(m.expiry) : '';
+    const npd = nextPayDueDate(m);
+    const dExp = exp ? daysUntil(exp) : null;
+    const dPay = npd ? daysUntil(npd) : null;
+    let due = '', dueSrc = '', days = null;
+    if (dExp !== null && dPay !== null) {
+      if (dExp <= dPay) { due = exp; dueSrc = 'expiry'; days = dExp; }
+      else { due = npd; dueSrc = 'pay'; days = dPay; }
+    } else if (dExp !== null) { due = exp; dueSrc = 'expiry'; days = dExp; }
+    else if (dPay !== null) { due = npd; dueSrc = 'pay'; days = dPay; }
+    let status, label;
+    if (days === null) { status = 'unpaid'; label = '미납'; }
+    else if (days < 0) { status = 'unpaid'; label = '미납/만료 D+' + (-days); }
+    else if (days <= 7) { status = 'soon'; label = days === 0 ? '납부 임박 · 오늘' : '납부 임박 D-' + days; }
+    else { status = 'paid'; label = '완납 · D-' + days; }
+    return { status: status, label: label, due: due, dueSrc: dueSrc, days: days, nextPay: npd, expiry: exp };
+  }
+  function fmtWon(n) { return Number(n || 0).toLocaleString('ko-KR') + '원'; }
   function fmtDateKR(dateStr) {
     const d = parseDateKey(dateStr);
     if (!d) return dateStr || '';
@@ -756,22 +914,36 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
   function defaultSettings() {
     return { adminPin: '0000', voice: true, sound: true, cooldownMin: 10, threshold: 0.50, mirror: true };
   }
-  function makeSampleMember(name, code4, group, expiry, memo) {
-    return {
+  function makeSampleMember(name, code4, group, expiry, memo, fee) {
+    fee = fee || {};
+    return normalizeMember({
       id: uid(), name: name, code4: code4, group: group, memo: memo, expiry: expiry,
       biometricConsent: false, faceDescriptors: [], faceRegisteredAt: null, sample: true,
-      createdAt: new Date().toISOString()
-    };
+      createdAt: new Date().toISOString(),
+      payDate: fee.payDate || '', payDay: fee.payDay || '', feeAmount: fee.feeAmount || 0,
+      payNote: fee.payNote || '', payments: fee.payments || []
+    });
   }
   function freshState() {
     const now = new Date();
+    const pay15 = addDaysKey(now, -15);
+    const pay5 = addDaysKey(now, -5);
+    const nowIso = now.toISOString();
     return {
       version: 1,
-      createdAt: now.toISOString(),
+      createdAt: nowIso,
       members: [
-        makeSampleMember('홍길동 (샘플)', '1111', '일반부', '', '샘플 데이터입니다. 관장님 관리 → 백업·정리 → 샘플 데이터 삭제로 지울 수 있어요.'),
-        makeSampleMember('김영희 (샘플)', '2222', '초등부', addDaysKey(now, 5), '회원권 만료 임박(D-5) 알림을 확인하는 샘플입니다.'),
-        makeSampleMember('박철수 (샘플)', '3333', '일반부', addDaysKey(now, 40), '샘플 데이터입니다.')
+        makeSampleMember('홍길동 (샘플)', '1111', '일반부', '', '샘플 데이터입니다. 관장님 관리 → 백업·정리 → 샘플 데이터 삭제로 지울 수 있어요.', {
+          payDate: pay15, payDay: Number(pay15.slice(8, 10)), feeAmount: 150000, payNote: '계좌이체',
+          payments: [{ id: 'sample-pay-hong', date: pay15, amount: 150000, method: '계좌이체', memo: '샘플 납부', createdAt: nowIso }]
+        }),
+        makeSampleMember('김영희 (샘플)', '2222', '초등부', addDaysKey(now, 5), '회비 납부 임박(D-5) 알림을 확인하는 샘플입니다.', {
+          feeAmount: 120000
+        }),
+        makeSampleMember('박철수 (샘플)', '3333', '일반부', addDaysKey(now, 40), '샘플 데이터입니다.', {
+          payDate: pay5, payDay: Number(pay5.slice(8, 10)), feeAmount: 150000, payNote: '현금',
+          payments: [{ id: 'sample-pay-park', date: pay5, amount: 150000, method: '현금', memo: '샘플 납부', createdAt: nowIso }]
+        })
       ],
       attendance: [],
       settings: defaultSettings()
@@ -782,6 +954,25 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     const descs = Array.isArray(m.faceDescriptors) ? m.faceDescriptors.filter(function (d) {
       return Array.isArray(d) && d.length === 128 && d.every(function (n) { return typeof n === 'number' && isFinite(n); });
     }).map(function (d) { return d.slice(0, 128); }) : [];
+    const payValid = function (v) { return /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : ''; };
+    const feeNum = Math.round(Number(m.feeAmount));
+    const pdNum = Number(m.payDay);
+    const payments = Array.isArray(m.payments) ? m.payments.filter(function (p) { return p && typeof p === 'object'; }).map(function (p) {
+      const amt = Math.round(Number(p.amount));
+      return {
+        id: String(p.id || uid()),
+        date: payValid(p.date),
+        amount: (isFinite(amt) && amt >= 0) ? amt : 0,
+        method: PAY_METHODS.indexOf(String(p.method || '')) >= 0 ? String(p.method) : '기타',
+        memo: String(p.memo || ''),
+        autoExtended: !!p.autoExtended,
+        prevExpiry: payValid(p.prevExpiry),
+        newExpiry: payValid(p.newExpiry),
+        prevPayDate: payValid(p.prevPayDate),
+        prevPayDay: (function () { const n = Number(p.prevPayDay); return (Number.isInteger(n) && n >= 1 && n <= 31) ? n : ''; })(),
+        createdAt: p.createdAt || ''
+      };
+    }).filter(function (p) { return !!p.date; }) : [];
     return {
       id: String(m.id || uid()),
       name: String(m.name || '이름 없음'),
@@ -789,6 +980,11 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       group: String(m.group || ''),
       memo: String(m.memo || ''),
       expiry: /^\d{4}-\d{2}-\d{2}$/.test(String(m.expiry || '')) ? String(m.expiry) : '',
+      payDate: payValid(m.payDate),
+      payDay: (Number.isInteger(pdNum) && pdNum >= 1 && pdNum <= 31) ? pdNum : '',
+      feeAmount: (isFinite(feeNum) && feeNum > 0) ? feeNum : 0,
+      payNote: String(m.payNote || '').slice(0, 60),
+      payments: payments,
       biometricConsent: !!m.biometricConsent,
       faceDescriptors: descs,
       faceRegisteredAt: m.faceRegisteredAt || null,
@@ -1293,7 +1489,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
   }
   function isOverlayOpen() {
     return !$('#resultOverlay').hidden || !$('#extraOverlay').hidden || !$('#pickerOverlay').hidden ||
-      !$('#adminModal').hidden || !$('#faceRegModal').hidden || !$('#confirmDialog').hidden;
+      !$('#adminModal').hidden || !$('#payModal').hidden || !$('#faceRegModal').hidden || !$('#confirmDialog').hidden;
   }
   function ensureFaceRunning() {
     if (activeTab !== 'face') return;
@@ -1381,7 +1577,8 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     const mine = state.attendance.filter(function (a) { return a.memberId === member.id; });
     const monthCount = mine.filter(function (a) { return a.date.slice(0, 7) === month; }).length;
     const totalCount = mine.length;
-    const days = daysUntil(member.expiry);
+    const fs = memberFeeStatus(member);
+    const days = fs.days;
     const ov = $('#resultOverlay');
     ov.dataset.kind = 'success';
     $('#resultIcon').textContent = '✓';
@@ -1392,6 +1589,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     $('#resultTotal').textContent = totalCount + '회';
     const daysWrap = $('#resultDaysWrap');
     const badge = $('#resultBadge');
+    const feeNote = $('#resultFee');
     $('.result-stats').classList.toggle('two', days === null);
     if (days === null) {
       daysWrap.hidden = true;
@@ -1399,15 +1597,32 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     } else {
       daysWrap.hidden = false;
       $('#resultDays').textContent = days >= 0 ? ('D-' + days) : ('D+' + (-days));
-      $('#resultDaysLabel').textContent = days >= 0 ? '만료까지' : '만료 지남';
+      $('#resultDaysLabel').textContent = fs.dueSrc === 'expiry'
+        ? (days >= 0 ? '만료까지' : '만료 지남')
+        : (days >= 0 ? '납부까지' : '납부 지남');
       if (days <= 7) {
         badge.hidden = false;
-        badge.className = 'result-badge ' + (days < 0 ? 'danger' : 'warn');
-        badge.textContent = days < 0
-          ? ('⚠ 회원권 기간이 지났어요 · D+' + (-days) + '일 (' + member.expiry + ' 만료)')
-          : (days === 0 ? ('⚠ 오늘 회원권이 만료돼요 (' + member.expiry + ')')
-            : ('⚠ 회원권 만료까지 D-' + days + ' (' + member.expiry + '까지)'));
+        badge.className = 'result-badge warn';
+        if (days < 0) {
+          badge.textContent = '⚠ 회비 납부 확인이 필요합니다';
+        } else if (fs.dueSrc === 'expiry') {
+          badge.textContent = days === 0
+            ? ('⚠ 오늘 회원권이 만료돼요 (' + member.expiry + ')')
+            : ('⚠ 회원권 만료까지 D-' + days + ' (' + member.expiry + '까지)');
+        } else {
+          badge.textContent = days === 0
+            ? ('⚠ 오늘이 회비 납부일이에요 (' + fs.due + ')')
+            : ('⚠ 회비 납부일까지 D-' + days + ' (' + fs.due + '까지)');
+        }
       } else { badge.hidden = true; }
+    }
+    // 회비 안내는 날짜만 조용히: 금액·미납 문구는 화면과 음성(TTS)에 내보내지 않습니다.
+    if (feeNote) {
+      const bits = [];
+      if (fs.nextPay) bits.push('다음 회비 납부일 ' + fs.nextPay);
+      if (fs.expiry) bits.push('회원권 만료일 ' + fs.expiry);
+      if (bits.length) { feeNote.hidden = false; feeNote.textContent = '💳 ' + bits.join(' · '); }
+      else { feeNote.hidden = true; feeNote.textContent = ''; }
     }
     $('#resultMethod').textContent = (method === 'face' ? '📷 얼굴 인식' : (method === 'code' ? '🔢 4자리 번호' : '✍️ 수동')) + ' 출석' + (rec.memo ? ' · ' + rec.memo : '');
     const g = $('#resultGroup');
@@ -1437,6 +1652,8 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     badge.hidden = false;
     badge.className = 'result-badge warn';
     badge.textContent = '⏱ ' + state.settings.cooldownMin + '분 안에 다시 찍으면 출석이 두 번 기록되지 않아요';
+    const feeNote = $('#resultFee');
+    if (feeNote) { feeNote.hidden = true; feeNote.textContent = ''; }
     $('#resultMethod').textContent = '오늘 ' + sortedByTs(recordsFor(member.id, todayKey())).length + '회 출석 · 마지막 ' + last.hhmm;
     $('#resultGroup').hidden = true;
     ov.hidden = false;
@@ -1547,6 +1764,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     adminUnlocked = false;
     adminTab = 'members';
     memberEditId = null;
+    feeFilter = 'all';
     $('#adminBody').hidden = true;
     $('#pinGate').hidden = false;
     $('#adminCard').classList.add('pin-mode');
@@ -1608,12 +1826,14 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
   function renderAdminTabs() {
     $$('.admin-tab').forEach(function (b) { b.classList.toggle('active', b.dataset.adminTab === adminTab); });
     $('#adminSec-members').hidden = adminTab !== 'members';
+    $('#adminSec-fees').hidden = adminTab !== 'fees';
     $('#adminSec-records').hidden = adminTab !== 'records';
     $('#adminSec-backup').hidden = adminTab !== 'backup';
     $('#adminSec-settings').hidden = adminTab !== 'settings';
   }
   function renderAdminBody() {
     if (adminTab === 'members') renderMembersTab();
+    else if (adminTab === 'fees') renderFeesTab();
     else if (adminTab === 'records') renderRecordsTab();
     else if (adminTab === 'backup') renderBackupTab();
     else if (adminTab === 'settings') renderSettingsTab();
@@ -1630,6 +1850,19 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     if (d === 0) return '<span class="chip amber">오늘 만료</span>';
     if (d <= 7) return '<span class="chip amber">만료 D-' + d + '</span>';
     return '<span class="chip dim">만료 ' + esc(m.expiry) + ' (D-' + d + ')</span>';
+  }
+  function feeStatusChipClass(fs) {
+    return fs.status === 'paid' ? 'green' : (fs.status === 'soon' ? 'amber' : 'red');
+  }
+  function memberFeeChips(m) {
+    const fs = memberFeeStatus(m);
+    const parts = ['<span class="chip ' + feeStatusChipClass(fs) + '">' + esc(fs.label) + '</span>'];
+    if (m.payDate) parts.push('<span class="chip">💳 납부일 ' + esc(m.payDate) + '</span>');
+    if (m.feeAmount > 0) parts.push('<span class="chip gold">회비 ' + fmtWon(m.feeAmount) + '</span>');
+    if (m.payDay) parts.push('<span class="chip dim">매월 ' + esc(m.payDay) + '일</span>');
+    if (m.payNote) parts.push('<span class="chip dim">' + esc(m.payNote) + '</span>');
+    if (fs.nextPay) parts.push('<span class="chip dim">다음 납부 ' + esc(fs.nextPay) + '</span>');
+    return parts.join(' ');
   }
   function renderMembersTab() {
     renderMemberList();
@@ -1653,9 +1886,11 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
         '<div class="m-main">' +
           '<div class="m-name">' + esc(m.name) + sampleChip + (m.group ? ' <span class="chip group">' + esc(m.group) + '</span>' : '') + '</div>' +
           '<div class="m-sub">뒷자리 <b class="gold">' + esc(m.code4 || '----') + '</b> ' + faceChip + ' ' + consentChip + ' ' + expiryChip(m) + '</div>' +
+          '<div class="m-sub m-fee-chips">' + memberFeeChips(m) + '</div>' +
           (m.memo ? '<div class="m-memo">' + esc(m.memo) + '</div>' : '') +
         '</div>' +
         '<div class="m-actions">' +
+          '<button type="button" class="btn sm fee" data-act="pay" data-id="' + esc(m.id) + '">💳 오늘 납부 처리</button>' +
           '<button type="button" class="btn sm gold" data-act="face" data-id="' + esc(m.id) + '">📷 ' + (hasFace ? '얼굴 재등록' : '얼굴 등록') + '</button>' +
           (hasFace ? '<button type="button" class="btn sm ghost" data-act="delface" data-id="' + esc(m.id) + '">얼굴 삭제</button>' : '') +
           '<button type="button" class="btn sm ghost" data-act="edit" data-id="' + esc(m.id) + '">수정</button>' +
@@ -1667,7 +1902,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
   function resetMemberForm() {
     memberEditId = null;
     const t = $('#memberFormTitle'); if (t) t.textContent = '새 수련생 등록';
-    ['mfName', 'mfCode', 'mfGroup', 'mfMemo'].forEach(function (id) { const el = document.getElementById(id); if (el) el.value = ''; });
+    ['mfName', 'mfCode', 'mfGroup', 'mfMemo', 'mfPayDate', 'mfFeeAmount', 'mfPayDay', 'mfPayNote'].forEach(function (id) { const el = document.getElementById(id); if (el) el.value = ''; });
     const exp = $('#mfExpiry'); if (exp) exp.value = '';
     const cons = $('#mfConsent'); if (cons) cons.checked = false;
     const save = $('#mfSave'); if (save) save.textContent = '수련생 저장';
@@ -1682,6 +1917,10 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     $('#mfCode').value = m.code4;
     $('#mfGroup').value = m.group || '';
     $('#mfExpiry').value = m.expiry || '';
+    $('#mfPayDate').value = m.payDate || '';
+    $('#mfFeeAmount').value = m.feeAmount > 0 ? String(m.feeAmount) : '';
+    $('#mfPayDay').value = m.payDay ? String(m.payDay) : '';
+    $('#mfPayNote').value = m.payNote || '';
     $('#mfMemo').value = m.memo || '';
     $('#mfConsent').checked = !!m.biometricConsent;
     $('#mfSave').textContent = '수정 저장';
@@ -1694,6 +1933,23 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     const group = $('#mfGroup').value.trim();
     const expiry = $('#mfExpiry').value || '';
     const memo = $('#mfMemo').value.trim();
+    const payDate = $('#mfPayDate').value || '';
+    const payNote = $('#mfPayNote').value.trim().slice(0, 40);
+    const feeRaw = String($('#mfFeeAmount').value || '').replace(/,/g, '').trim();
+    let feeAmount = 0;
+    if (feeRaw !== '') {
+      feeAmount = Math.round(Number(feeRaw));
+      if (!isFinite(feeAmount) || feeAmount < 0) { toast('월 회비는 0 이상의 숫자로 입력해 주세요.', 'error'); $('#mfFeeAmount').focus(); return; }
+    }
+    const dayRaw = String($('#mfPayDay').value || '').trim();
+    let payDay = '';
+    if (dayRaw !== '') {
+      const n = Number(dayRaw);
+      if (!Number.isInteger(n) || n < 1 || n > 31) { toast('매월 납부 예정일은 1~31 사이 숫자로 입력해 주세요.', 'error'); $('#mfPayDay').focus(); return; }
+      payDay = n;
+    } else if (payDate) {
+      payDay = Number(payDate.slice(8, 10));
+    }
     const consent = $('#mfConsent').checked;
     if (!name) { toast('이름을 입력해 주세요.', 'error'); $('#mfName').focus(); return; }
     if (!/^\d{4}$/.test(code4)) { toast('휴대폰 뒷자리 4자리(숫자)를 입력해 주세요.', 'error'); $('#mfCode').focus(); return; }
@@ -1705,13 +1961,16 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       let cleared = false;
       if (!consent && m.faceDescriptors && m.faceDescriptors.length) { m.faceDescriptors = []; m.faceRegisteredAt = null; cleared = true; }
       m.name = name; m.code4 = code4; m.group = group; m.expiry = expiry; m.memo = memo; m.biometricConsent = consent;
+      m.payDate = payDate; m.payDay = payDay; m.feeAmount = feeAmount; m.payNote = payNote;
       saveState();
       resetMemberForm();
       renderAdminBody();
       toast(cleared ? (cleanName(name) + '님 정보를 수정했어요. 동의를 해제해 얼굴 정보도 삭제했어요.' + dupNote)
         : (cleanName(name) + '님 정보를 수정했어요.' + dupNote), 'success');
     } else {
-      const m = normalizeMember({ id: uid(), name: name, code4: code4, group: group, memo: memo, expiry: expiry, biometricConsent: consent, sample: false, createdAt: new Date().toISOString() });
+      const m = normalizeMember({ id: uid(), name: name, code4: code4, group: group, memo: memo, expiry: expiry,
+        payDate: payDate, payDay: payDay, feeAmount: feeAmount, payNote: payNote, payments: [],
+        biometricConsent: consent, sample: false, createdAt: new Date().toISOString() });
       state.members.push(m);
       saveState();
       resetMemberForm();
@@ -1719,6 +1978,200 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       if (consent) toast(name + '님을 등록했어요. 아래 목록의 "📷 얼굴 등록"으로 얼굴을 등록해 주세요.' + dupNote, 'success');
       else toast(name + '님을 등록했어요. (얼굴을 쓰려면 생체정보 동의를 체크하고 얼굴을 등록하세요)' + dupNote, 'success');
     }
+  }
+
+  /* ---------- 회비 관리 (v1.1) ---------- */
+  let feeFilter = 'all';
+  function currentMonthKey() { return todayKey().slice(0, 7); }
+  function allPayments() {
+    const rows = [];
+    state.members.forEach(function (m) {
+      (m.payments || []).forEach(function (p) { rows.push({ member: m, payment: p }); });
+    });
+    return rows;
+  }
+  function feeStats() {
+    const ym = currentMonthKey();
+    let total = 0, count = 0;
+    const who = {};
+    allPayments().forEach(function (r) {
+      if (r.payment.date.slice(0, 7) === ym) { total += r.payment.amount; count++; who[r.member.id] = true; }
+    });
+    let unpaid = 0, soon = 0, paid = 0;
+    state.members.forEach(function (m) {
+      const s = memberFeeStatus(m).status;
+      if (s === 'unpaid') unpaid++; else if (s === 'soon') soon++; else paid++;
+    });
+    return { total: total, count: count, people: Object.keys(who).length, unpaid: unpaid, soon: soon, paid: paid };
+  }
+  function feeRowHtml(m) {
+    const fs = memberFeeStatus(m);
+    return '<div class="fee-row" data-id="' + esc(m.id) + '">' +
+      '<div class="fee-row-main">' +
+        '<div class="fee-row-name">' + esc(m.name) + ' <span class="chip ' + feeStatusChipClass(fs) + '">' + esc(fs.label) + '</span></div>' +
+        '<div class="fee-row-sub">' +
+          '<span>뒷자리 <b class="gold">' + esc(m.code4 || '----') + '</b></span>' +
+          (m.feeAmount > 0 ? '<span>회비 <b class="gold">' + fmtWon(m.feeAmount) + '</b></span>' : '') +
+          (m.payDate ? '<span>납부일 ' + esc(m.payDate) + '</span>' : '<span>납부일 없음</span>') +
+          (fs.due ? '<span>' + (fs.dueSrc === 'expiry' ? '만료일 ' : '다음 납부 ') + esc(fs.due) + '</span>' : '') +
+          (m.payNote ? '<span>' + esc(m.payNote) + '</span>' : '') +
+        '</div>' +
+      '</div>' +
+      '<div class="fee-row-actions">' +
+        '<button type="button" class="btn sm fee" data-act="pay" data-id="' + esc(m.id) + '">💳 오늘 납부</button>' +
+      '</div>' +
+    '</div>';
+  }
+  function renderFeesTab() {
+    const st = feeStats();
+    const ym = currentMonthKey();
+    const parts = ym.split('-');
+    $('#feeMonthTotal').textContent = fmtWon(st.total);
+    $('#feeMonthLabel').textContent = parts[0] + '년 ' + Number(parts[1]) + '월';
+    $('#feeMonthCount').textContent = st.people + '명';
+    $('#feeMonthPayments').textContent = '납부 ' + st.count + '건';
+    $('#feeNeedCount').textContent = (st.unpaid + st.soon) + '명';
+    $('#feeNeedBreak').textContent = '미납·만료 ' + st.unpaid + ' · 납부 임박 ' + st.soon;
+    $('#feeNeedCard').classList.toggle('warn', (st.unpaid + st.soon) > 0);
+    $$('#feeFilters .fee-filter').forEach(function (b) { b.classList.toggle('active', b.dataset.filter === feeFilter); });
+
+    const order = { unpaid: 0, soon: 1, paid: 2 };
+    const filtered = state.members.slice().filter(function (m) {
+      const s = memberFeeStatus(m).status;
+      if (feeFilter === 'all') return true;
+      return s === feeFilter;
+    }).sort(function (a, b) {
+      const sa = memberFeeStatus(a), sb = memberFeeStatus(b);
+      const da = sa.days === null ? 99999 : sa.days, db = sb.days === null ? 99999 : sb.days;
+      return (order[sa.status] - order[sb.status]) || (da - db) || a.name.localeCompare(b.name, 'ko');
+    });
+    $('#feeListSummary').textContent = '총 ' + state.members.length + '명 중 ' + filtered.length + '명';
+    $('#feeQuickList').innerHTML = filtered.length ? filtered.map(feeRowHtml).join('') : '<div class="empty">해당하는 수련생이 없어요.</div>';
+
+    const monthRows = allPayments().filter(function (r) { return r.payment.date.slice(0, 7) === ym; })
+      .sort(function (a, b) {
+        return b.payment.date.localeCompare(a.payment.date) || String(b.payment.createdAt || '').localeCompare(String(a.payment.createdAt || ''));
+      });
+    $('#feeMonthHisSummary').textContent = monthRows.length + '건 · ' + fmtWon(st.total);
+    $('#feeMonthList').innerHTML = monthRows.length ? monthRows.map(function (r) {
+      const pm = r.payment, mm = r.member;
+      return '<div class="fee-hist-row">' +
+        '<span class="fee-hist-date">' + esc(pm.date) + '</span>' +
+        '<span class="fee-hist-name">' + esc(mm.name) + '</span>' +
+        '<span class="fee-hist-amt">' + fmtWon(pm.amount) + '</span>' +
+        '<span class="chip dim">' + esc(pm.method) + '</span>' +
+        (pm.newExpiry || mm.expiry ? '<span class="dim small">만료 ' + esc(pm.newExpiry || mm.expiry) + '</span>' : '') +
+        (pm.memo ? '<span class="fee-hist-memo">' + esc(pm.memo) + '</span>' : '') +
+        '<button type="button" class="btn sm danger-ghost fee-del" data-mid="' + esc(mm.id) + '" data-pid="' + esc(pm.id) + '">🗑 삭제</button>' +
+      '</div>';
+    }).join('') : '<div class="empty">이번 달 납부 내역이 없어요. 위 목록에서 💳 오늘 납부를 눌러 기록해 보세요.</div>';
+  }
+  function buildFeeCsv() {
+    const rows = [['납부일', '이름', '뒷자리', '금액', '방법', '만료일', '메모']];
+    allPayments().slice().sort(function (a, b) {
+      return a.payment.date.localeCompare(b.payment.date) || String(a.payment.createdAt || '').localeCompare(String(b.payment.createdAt || ''));
+    }).forEach(function (r) {
+      const p = r.payment, m = r.member;
+      rows.push([p.date, m.name, m.code4, p.amount, p.method, p.newExpiry || m.expiry || '', p.memo || '']);
+    });
+    return '\uFEFF' + rows.map(function (row) { return row.map(csvCell).join(','); }).join('\r\n') + '\r\n';
+  }
+  async function deletePayment(memberId, pid) {
+    const m = state.members.find(function (x) { return x.id === memberId; });
+    if (!m || !Array.isArray(m.payments)) return;
+    const idx = m.payments.findIndex(function (p) { return p.id === pid; });
+    if (idx < 0) return;
+    const p = m.payments[idx];
+    const ok = await askConfirm({
+      title: '납부 내역 삭제',
+      message: p.date + ' · ' + m.name + ' · ' + fmtWon(p.amount) + ' (' + p.method + ') 납부 내역을 삭제할까요?\n납부일과(자동 연장한 경우) 만료일도 납부 전으로 되돌립니다.',
+      okLabel: '삭제', danger: true
+    });
+    if (!ok) return;
+    m.payments.splice(idx, 1);
+    const wasLatest = (m.payDate === p.date);
+    if (wasLatest) {
+      const rest = m.payments.slice().sort(function (a, b) { return b.date.localeCompare(a.date); });
+      m.payDate = rest.length ? rest[0].date : (p.prevPayDate || '');
+      if (!p.prevPayDay && m.payDay === Number(p.date.slice(8, 10))) m.payDay = '';
+    }
+    if (p.autoExtended && p.newExpiry && m.expiry === p.newExpiry) m.expiry = p.prevExpiry || '';
+    saveState();
+    refreshAdminData();
+    toast('납부 내역을 삭제했어요. (' + cleanName(m.name) + ' · ' + fmtWon(p.amount) + ')', 'success');
+  }
+
+  /* ---------- 납부 처리 모달 ---------- */
+  let payCtx = null;
+  function payBaseExpiry(m, date) {
+    const prev = (m && m.expiry) ? m.expiry : '';
+    return (prev && prev >= date) ? prev : date;
+  }
+  function updatePayPreview() {
+    if (!payCtx) return;
+    const m = state.members.find(function (x) { return x.id === payCtx.memberId; });
+    const el = $('#payExtendPreview');
+    if (!el) return;
+    const on = $('#payExtend').checked;
+    const date = $('#payDate').value;
+    if (!on) { el.textContent = '만료일은 그대로 둡니다' + (m && m.expiry ? ' (' + m.expiry + ')' : ''); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { el.textContent = '납부일을 선택하면 새 만료일이 계산됩니다.'; return; }
+    const next = addOneMonthStr(payBaseExpiry(m, date));
+    el.textContent = (m && m.expiry)
+      ? ('만료일 ' + m.expiry + ' → ' + next + ' (으)로 +1개월 연장')
+      : ('만료일 없음 → ' + next + ' (으)로 설정');
+  }
+  function openPayModal(memberId) {
+    const m = state.members.find(function (x) { return x.id === memberId; });
+    if (!m) return;
+    payCtx = { memberId: memberId };
+    $('#payTitle').textContent = '💳 오늘 납부 처리 — ' + m.name;
+    $('#payInfo').textContent = '최근 납부일: ' + (m.payDate || '없음') + ' · 현재 만료일: ' + (m.expiry || '없음') + (m.feeAmount > 0 ? ' · 월 회비: ' + fmtWon(m.feeAmount) : '');
+    $('#payDate').value = todayKey();
+    $('#payAmount').value = m.feeAmount > 0 ? String(m.feeAmount) : '';
+    $('#payMethod').value = PAY_METHODS.indexOf(m.payNote) >= 0 ? m.payNote : '현금';
+    $('#payMemo').value = '';
+    $('#payExtend').checked = true;
+    updatePayPreview();
+    $('#payModal').hidden = false;
+  }
+  function closePayModal() {
+    $('#payModal').hidden = true;
+    payCtx = null;
+  }
+  function savePayment() {
+    if (!payCtx) return;
+    const m = state.members.find(function (x) { return x.id === payCtx.memberId; });
+    if (!m) { closePayModal(); return; }
+    const date = $('#payDate').value;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { toast('납부일을 선택해 주세요.', 'error'); $('#payDate').focus(); return; }
+    const amtRaw = String($('#payAmount').value || '').replace(/,/g, '').trim();
+    const amount = Math.round(Number(amtRaw));
+    if (amtRaw === '' || !isFinite(amount) || amount < 0) { toast('납부 금액(원)을 숫자로 입력해 주세요.', 'error'); $('#payAmount').focus(); return; }
+    const method = PAY_METHODS.indexOf($('#payMethod').value) >= 0 ? $('#payMethod').value : '기타';
+    const memo = $('#payMemo').value.trim();
+    const extend = $('#payExtend').checked;
+    const prevExpiry = m.expiry || '';
+    const prevPayDate = m.payDate || '';
+    const prevPayDay = m.payDay || '';
+    let newExpiry = prevExpiry;
+    if (extend) {
+      newExpiry = addOneMonthStr(payBaseExpiry(m, date));
+      m.expiry = newExpiry;
+    }
+    if (!Array.isArray(m.payments)) m.payments = [];
+    m.payments.push({
+      id: uid(), date: date, amount: amount, method: method, memo: memo,
+      autoExtended: extend, prevExpiry: prevExpiry, newExpiry: newExpiry, prevPayDate: prevPayDate, prevPayDay: prevPayDay,
+      createdAt: new Date().toISOString()
+    });
+    m.payDate = date;
+    if (!m.payDay) m.payDay = Number(date.slice(8, 10));
+    if (!m.feeAmount && amount > 0) m.feeAmount = amount;
+    saveState();
+    closePayModal();
+    refreshAdminData();
+    toast(cleanName(m.name) + '님 납부 처리 완료 · ' + fmtWon(amount) + (extend ? ' · 만료일 ' + newExpiry : ' (만료일 유지)'), 'success');
   }
 
   /* ---------- 출석 기록 ---------- */
@@ -1813,8 +2266,9 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     try { bytes = new Blob([JSON.stringify(state)]).size; } catch (e) {}
     const kb = bytes / 1024;
     const faceShots = state.members.reduce(function (s, m) { return s + (m.faceDescriptors ? m.faceDescriptors.length : 0); }, 0);
+    const payCount = state.members.reduce(function (s, m) { return s + (m.payments ? m.payments.length : 0); }, 0);
     $('#storageInfo').textContent = '이 기기에 저장 중: 약 ' + (kb < 100 ? kb.toFixed(0) : Math.round(kb).toLocaleString()) + ' KB · 수련생 ' +
-      state.members.length + '명 · 출석 ' + state.attendance.length + '건 · 얼굴 정보 ' + faceShots + '장';
+      state.members.length + '명 · 출석 ' + state.attendance.length + '건 · 회비 납부 ' + payCount + '건 · 얼굴 정보 ' + faceShots + '장';
   }
   function csvCell(v) {
     const s = String(v == null ? '' : v);
@@ -1829,7 +2283,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
   }
   function buildBackupJson() {
     return JSON.stringify({
-      app: 'jewang_attendance_kiosk', version: 1, exportedAt: new Date().toISOString(),
+      app: 'jewang_attendance_kiosk', version: 1, appVersion: APP_VERSION, exportedAt: new Date().toISOString(),
       members: state.members, attendance: state.attendance, settings: state.settings
     }, null, 2);
   }
@@ -1850,9 +2304,10 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       if (!obj || !Array.isArray(obj.members) || !Array.isArray(obj.attendance)) throw new Error('bad format');
       const next = normalizeState(obj);
       const faceShots = next.members.reduce(function (s, m) { return s + m.faceDescriptors.length; }, 0);
+      const payCount = next.members.reduce(function (s, m) { return s + (m.payments ? m.payments.length : 0); }, 0);
       const ok = await askConfirm({
         title: '백업 복원',
-        message: '백업 파일을 불러올까요?\n수련생 ' + next.members.length + '명 · 출석 ' + next.attendance.length + '건 · 얼굴 정보 ' + faceShots + '장\n지금 이 기기의 데이터를 덮어씁니다.',
+        message: '백업 파일을 불러올까요?\n수련생 ' + next.members.length + '명 · 출석 ' + next.attendance.length + '건 · 회비 납부 ' + payCount + '건 · 얼굴 정보 ' + faceShots + '장\n지금 이 기기의 데이터를 덮어씁니다.',
         okLabel: '복원 (덮어쓰기)', danger: true
       });
       if (!ok) return;
@@ -1861,7 +2316,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       applyMirror();
       resetMemberForm();
       renderAdminBody();
-      toast('백업을 복원했어요. (수련생 ' + next.members.length + '명 · 출석 ' + next.attendance.length + '건)', 'success');
+      toast('백업을 복원했어요. (수련생 ' + next.members.length + '명 · 출석 ' + next.attendance.length + '건 · 회비 납부 ' + payCount + '건)', 'success');
     } catch (err) {
       console.warn('[import] failed', err);
       toast('백업 파일을 읽지 못했어요. 이 앱에서 내보낸 JSON 파일인지 확인해 주세요.', 'error');
@@ -2065,6 +2520,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
      ===================================================================== */
   function handleEscape() {
     if (!$('#confirmDialog').hidden) { resolveConfirm(false); return; }
+    if (!$('#payModal').hidden) { closePayModal(); return; }
     if (!$('#faceRegModal').hidden) { closeFaceReg(); return; }
     if (!$('#pickerOverlay').hidden) { closePicker(); return; }
     if (!$('#extraOverlay').hidden) { $('#extraCancel').click(); return; }
@@ -2076,6 +2532,11 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     const tag = (t && t.tagName) || '';
     const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable);
     if (e.key === 'Escape') { handleEscape(); return; }
+    if (e.ctrlKey && e.shiftKey && !e.altKey && (e.code === 'KeyA' || String(e.key || '').toLowerCase() === 'a')) {
+      e.preventDefault();
+      if ($('#adminModal').hidden) openAdmin();
+      return;
+    }
     if (!$('#adminModal').hidden && !$('#pinGate').hidden) {
       if (typing) return;
       if (/^[0-9]$/.test(e.key)) { e.preventDefault(); pinPress(e.key); }
@@ -2093,6 +2554,54 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       else if (e.key === 'Backspace') { e.preventDefault(); pressKey('del'); }
       else if (e.key === 'Enter') { e.preventDefault(); pressKey('ok'); }
     }
+  }
+
+  /* =====================================================================
+     관장님 관리 진입: 공식 마크 2초 길게 누르기 · 3번 클릭 · Ctrl+Shift+A
+     ===================================================================== */
+  const MARK_LONGPRESS_MS = 2000;
+  const MARK_MULTI_CLICK_MS = 900;
+  let markPressTimer = null, markPressFired = false, markClickTimes = [];
+  function cancelMarkPress() {
+    if (markPressTimer) { clearTimeout(markPressTimer); markPressTimer = null; }
+    const w = $('#brandMarkWrap');
+    if (w) w.classList.remove('pressing');
+  }
+  function triggerAdminFromMark() {
+    cancelMarkPress();
+    markClickTimes = [];
+    if ($('#adminModal').hidden) openAdmin();
+  }
+  function bindMarkTrigger() {
+    const w = $('#brandMarkWrap');
+    if (!w) return;
+    w.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      markPressFired = false;
+      cancelMarkPress();
+      w.classList.add('pressing');
+      markPressTimer = setTimeout(function () {
+        markPressTimer = null;
+        markPressFired = true;
+        triggerAdminFromMark();
+        try { if (navigator.vibrate) navigator.vibrate(30); } catch (e2) {}
+      }, MARK_LONGPRESS_MS);
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (evt) {
+      w.addEventListener(evt, function () { cancelMarkPress(); });
+    });
+    w.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    w.addEventListener('click', function (e) {
+      e.preventDefault();
+      if (markPressFired) { markPressFired = false; return; }
+      const now = Date.now();
+      markClickTimes.push(now);
+      markClickTimes = markClickTimes.filter(function (t) { return now - t <= MARK_MULTI_CLICK_MS; });
+      if (markClickTimes.length >= 3) {
+        markClickTimes = [];
+        triggerAdminFromMark();
+      }
+    });
   }
 
   function bindEvents() {
@@ -2128,8 +2637,8 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     });
     $('#pickerCancel').addEventListener('click', closePicker);
 
-    // 관리 모달
-    $('#btnAdmin').addEventListener('click', openAdmin);
+    // 관리 모달 (공식 마크 2초 길게 누르기 · 3번 클릭 · Ctrl+Shift+A 로 열기)
+    bindMarkTrigger();
     $('#btnAdminClose').addEventListener('click', closeAdmin);
     $('#pinPad').addEventListener('click', function (e) {
       const b = e.target.closest ? e.target.closest('button[data-pinkey]') : null;
@@ -2146,6 +2655,13 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     $('#confirmOk').addEventListener('click', function () { resolveConfirm(true); });
     $('#confirmCancel').addEventListener('click', function () { resolveConfirm(false); });
 
+    // 회비 납부 처리 모달
+    $('#payCancel').addEventListener('click', closePayModal);
+    $('#payCancelX').addEventListener('click', closePayModal);
+    $('#paySave').addEventListener('click', savePayment);
+    $('#payDate').addEventListener('change', updatePayPreview);
+    $('#payExtend').addEventListener('change', updatePayPreview);
+
     // 수련생
     $('#memberForm').addEventListener('submit', function (e) { e.preventDefault(); saveMemberForm(); });
     $('#mfCancelEdit').addEventListener('click', resetMemberForm);
@@ -2159,7 +2675,8 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       const m = state.members.find(function (x) { return x.id === btn.dataset.id; });
       if (!m) return;
       const act = btn.dataset.act;
-      if (act === 'face') { openFaceReg(m.id); }
+      if (act === 'pay') { openPayModal(m.id); }
+      else if (act === 'face') { openFaceReg(m.id); }
       else if (act === 'edit') { editMember(m.id); }
       else if (act === 'delface') {
         const ok = await askConfirm({
@@ -2203,6 +2720,26 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       if (!ok) return;
       state.attendance = state.attendance.filter(function (a) { return a.id !== r.id; });
       saveState(); renderRecordsTab(); toast('출석 기록을 삭제했어요.', 'success');
+    });
+
+    // 회비 관리
+    $('#feeFilters').addEventListener('click', function (e) {
+      const b = e.target.closest ? e.target.closest('button[data-filter]') : null;
+      if (!b) return;
+      feeFilter = b.dataset.filter;
+      renderFeesTab();
+    });
+    $('#feeQuickList').addEventListener('click', function (e) {
+      const b = e.target.closest ? e.target.closest('button[data-act="pay"]') : null;
+      if (b) openPayModal(b.dataset.id);
+    });
+    $('#feeMonthList').addEventListener('click', function (e) {
+      const b = e.target.closest ? e.target.closest('.fee-del') : null;
+      if (b) deletePayment(b.dataset.mid, b.dataset.pid);
+    });
+    $('#btnFeeCsv').addEventListener('click', function () {
+      downloadText('제왕회관_회비납부내역_' + todayKey() + '.csv', buildFeeCsv(), 'text/csv;charset=utf-8');
+      toast('회비 납부 내역 ' + allPayments().length + '건을 CSV로 저장했어요.', 'success');
     });
 
     // 백업·정리
@@ -2302,8 +2839,8 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
      ===================================================================== */
   function setupManifest() {
     try {
-      const iconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#111317"/><circle cx="256" cy="256" r="196" fill="none" stroke="#d4a84b" stroke-width="18"/><text x="256" y="336" font-size="240" font-weight="900" text-anchor="middle" fill="#d4a84b" font-family="sans-serif">제</text></svg>';
-      const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+      const markEl = document.getElementById('brandMark');
+      const markUrl = (markEl && markEl.src) ? markEl.src : '';
       const manifest = {
         name: '무에타이 제왕회관 출석 키오스크',
         short_name: '제왕회관 출석',
@@ -2313,14 +2850,16 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
         orientation: 'any',
         background_color: '#111317',
         theme_color: '#111317',
-        icons: [{ src: iconUrl, sizes: 'any', type: 'image/svg+xml', purpose: 'any' }]
+        icons: markUrl ? [{ src: markUrl, sizes: '138x160', type: 'image/png', purpose: 'any' }] : []
       };
       const link = document.createElement('link');
       link.rel = 'manifest';
       link.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
       document.head.appendChild(link);
-      const icon = document.createElement('link'); icon.rel = 'icon'; icon.href = iconUrl; document.head.appendChild(icon);
-      const apple = document.createElement('link'); apple.rel = 'apple-touch-icon'; apple.href = iconUrl; document.head.appendChild(apple);
+      if (markUrl) {
+        const icon = document.createElement('link'); icon.rel = 'icon'; icon.type = 'image/png'; icon.href = markUrl; document.head.appendChild(icon);
+        const apple = document.createElement('link'); apple.rel = 'apple-touch-icon'; apple.href = markUrl; document.head.appendChild(apple);
+      }
     } catch (e) { console.warn('[manifest] setup failed', e); }
   }
 

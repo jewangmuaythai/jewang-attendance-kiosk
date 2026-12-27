@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#111317">
-<meta name="description" content="무에타이 제왕회관 0원 출석 키오스크 v2.3 — 얼굴 인식 + 4자리 번호 출석 + 회비 납부 관리 + 구글 시트 실시간 연동 + 5개국어(KO·EN·TH·ZH·JA) 화면·내장 환영 음성 + 원클릭 자동 연결(URL #해시) + 출석 완료 랜덤 응원 멘트 5종(화면·음성).">
+<meta name="description" content="무에타이 제왕회관 0원 출석 키오스크 v2.4 — 얼굴 인식 + 4자리 번호 출석 + 회비 납부 관리 + 구글 시트 실시간 연동 + 5개국어(KO·EN·TH·ZH·JA) 화면·내장 환영 음성 + 원클릭 자동 연결(URL #해시) + 출석 완료 랜덤 응원 멘트 5종 + 얼굴 모델 내장(CDN 없이 동작)·카메라 선택(가상 카메라 자동 회피)·한국어 출석 완료 AI 음성 MP3 5종.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>무에타이 제왕회관 출석 키오스크</title>
 <!--
-  무에타이 제왕회관 출석 키오스크 v2.3
-  - 단일 HTML 파일 · 0원 (외부 서버 없음)
+  무에타이 제왕회관 출석 키오스크 v2.4
+  - 단일 HTML 파일 + 내장 얼굴 모델(vendor/ · models/) · 0원 (외부 서버 없음)
   - 이 기기 localStorage에 즉시 저장 + (설정 시) 관장님 구글 시트 「제왕회관 출석·회비부」로 실시간 동기화
     · 앱스 스크립트 웹 앱 URL + 비밀 동기화 토큰을 [관장님 관리 → 설정 → ☁️ 구글 시트 실시간 연동]에 넣으면 켜짐
     · 인터넷이 끊기면 대기열(localStorage)에 쌓아 두고 다시 연결되면 자동 재전송 · 60초마다 자동 최신화
@@ -38,8 +38,19 @@
              · KO TTS 목소리는 더 밝고 명랑하게 (말 속도 1.08배 · 높낮이 1.12배)
              · 내장 환영 음성 MP3(audio/checkin_*.mp3) 5개도 응원 한 마디를 담아 새로 녹음했습니다.
              · 금액·미납은 어떤 언어로도 화면·음성에 나오지 않습니다. (그대로 유지)
+  - v2.4 추가: 📷 얼굴 인식 모델 사이트 내장 + 카메라 선택(가상 카메라 자동 회피)
+             · face-api.min.js(vendor/)와 모델 3종(tinyFaceDetector·faceLandmark68·faceRecognition, models/ 약 7MB)을
+               저장소에 함께 올려 인터넷 CDN이 없거나 막혀도 동작합니다.
+               1순위 ./vendor · ./models → 실패하면 jsDelivr → unpkg 순서로, 모델도 소스별로 다시 시도합니다.
+             · 구형 태블릿(Galaxy Tab Pro S)에서 WebGL 오류가 나면 faceapi.tf.setBackend('cpu')로 안전하게 폴백합니다.
+             · 실패하면 화면 아래 작은 회색 진단 줄(#faceDiag)에 원인(단계 · 경로 · 오류 · 처리 백엔드)을 표시합니다.
+             · 카메라 선택(localStorage 기억) · 휴대폰과 연결(Phone Link) 등 가상 카메라가 기본이면 실제 웹캠을 먼저 선택합니다.
+             · 관장님 관리 → 설정 탭에 카메라 드롭다운 + [🔄 미리보기 다시 연결] / 얼굴 화면에 카메라가 2개 이상이면 작은 전환 선택창.
+             · 🔊 한국어 출석 완료 음성 = 윈도우 기계음 TTS 대신 밝은 여성 AI 목소리 MP3 5종(audio/checkin_ko_1..5.mp3)을
+               화면에 뽑힌 응원 멘트(0~4)와 1:1로 맞춰 재생 (실패 시 checkin_ko.mp3 → 기기 TTS 순서로 폴백).
   - 4자리 번호 출석은 파일을 그대로 열어도(file://) 바로 동작합니다.
-  - 얼굴 인식은 https:// 주소에서 네트워크로 face-api.js(CDN)와 모델을 불러와 동작합니다.
+  - 얼굴 인식은 https:// 주소에서 사이트에 함께 올린 face-api.min.js(vendor/)와 모델(models/)을 먼저 불러오고,
+    실패하면 CDN(jsDelivr → unpkg)으로 넘어가 동작합니다. (v2.3까지는 CDN만 사용)
 -->
 <style>
 :root{
@@ -131,6 +142,16 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
 .face-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;flex:0 0 auto}
 .face-foot{font-size:clamp(.8rem,1.7vh,.95rem);color:var(--dim);text-align:center;margin-bottom:auto}
 .face-foot b{color:var(--gold2)}
+.face-cam-switch{display:flex;align-items:center;justify-content:center;gap:8px;flex:0 0 auto;font-size:clamp(.78rem,1.6vh,.92rem);color:var(--dim);font-weight:700}
+.face-cam-switch select{max-width:min(70vw,320px);min-height:44px;padding:4px 10px;border-radius:10px;border:1px solid var(--line2);background:#0e1116;color:var(--text);font-size:.9rem}
+.face-diag{flex:0 0 auto;font-size:.72rem;line-height:1.45;color:#8b93a1;background:#0d0f13;border:1px dashed #2a2f39;border-radius:8px;padding:4px 8px;word-break:break-all;text-align:left;opacity:.92;max-width:100%}
+.cam-preview{position:relative;margin-top:10px;border-radius:12px;overflow:hidden;background:#0e1116;aspect-ratio:4/3;max-width:360px;border:1px solid var(--line2)}
+.cam-preview video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+body.no-mirror .cam-preview video{transform:none}
+.cam-status{margin-top:8px;font-size:.82rem;line-height:1.5}
+.cam-status.warn{color:#f1d79a}
+.cam-status.err{color:#ff9c9c}
+.cam-status.ok{color:#9fe3b5}
 
 /* ================= BUTTONS ================= */
 .btn{min-height:56px;padding:0 20px;border-radius:14px;border:1px solid var(--line2);background:var(--card2);color:var(--text);
@@ -521,7 +542,12 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
         <button type="button" class="btn ghost" id="btnFaceRetry" hidden>🔄 다시 시도</button>
         <button type="button" class="btn emerald" id="btnFaceToCode" hidden>🔢 4자리 번호로 출석하기</button>
       </div>
+      <div class="face-cam-switch" id="faceCamSwitch" hidden>
+        <label for="faceCamSelect">📷 카메라</label>
+        <select id="faceCamSelect" aria-label="카메라 선택"></select>
+      </div>
       <div class="face-foot" id="faceFoot">얼굴이 잘 안 되면 <b>🔢 4자리 번호 출석</b>을 눌러 주세요.</div>
+      <div class="face-diag" id="faceDiag" hidden></div>
     </section>
 
     <!-- 4자리 번호 패널 -->
@@ -552,7 +578,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     </section>
   </main>
 
-  <footer class="footer-line">출석 키오스크 v2.3 · 🔒 이 기기·관장님 구글 시트에만 저장</footer>
+  <footer class="footer-line">출석 키오스크 v2.4 · 🔒 이 기기·관장님 구글 시트에만 저장</footer>
 </div>
 
 <!-- ============ 출석 결과 오버레이 ============ -->
@@ -774,6 +800,21 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
               <label class="switch-row"><input type="checkbox" id="setSound"><span>출석 완료 효과음 재생</span></label>
               <label class="switch-row"><input type="checkbox" id="setMirror"><span>카메라 화면 좌우 반전 (거울처럼)</span></label>
             </div>
+            <div class="set-card" id="cameraCard">
+              <h4>📷 카메라 선택 <span class="small">(가상 카메라 피하기)</span></h4>
+              <p class="small">카메라가 여러 개면(휴대폰과 연결·가상 카메라 등) 실제 카메라를 고르세요. 고른 카메라는 이 기기에만 기억됩니다. 고르지 않으면 실제 웹캠을 먼저 씁니다.</p>
+              <label class="field"><span>카메라</span>
+                <select id="setCamera" aria-label="카메라 선택"></select>
+              </label>
+              <div class="form-actions">
+                <button type="button" class="btn gold" id="btnCamReconnect">🔄 미리보기 다시 연결</button>
+                <button type="button" class="btn ghost sm" id="btnCamReload">📋 목록 새로고침</button>
+              </div>
+              <div class="cam-preview" id="camPreviewWrap" hidden>
+                <video id="camPreview" autoplay playsinline muted></video>
+              </div>
+              <div class="small cam-status" id="camStatus"></div>
+            </div>
             <div class="set-card">
               <h4>⏱ 중복 출석 막기</h4>
               <p class="small">같은 회원이 이 시간(분) 안에 다시 찍으면 출석이 한 번만 기록돼요. 0으로 두면 바로 다시 찍을 수 있어요.</p>
@@ -883,14 +924,19 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
   /* =====================================================================
      0. 상수 · 유틸
      ===================================================================== */
-  const APP_VERSION = '2.3';
+  const APP_VERSION = '2.4';
   const STORAGE_KEY = 'jewang_attendance_kiosk_v1';
+  const CAMERA_KEY = 'jewang_attendance_kiosk_camera';   // v2.4: 관장님이 고른 카메라 deviceId (이 기기에만)
+  // v2.4: 1순위 = 이 사이트에 함께 올린 파일(CDN 없이도 동작), 실패 시 CDN으로 폴백
   const FACE_SOURCES = [
-    { lib: 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.min.js',
+    { id: 'local', lib: './vendor/face-api.min.js', models: './models' },
+    { id: 'jsdelivr', lib: 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.min.js',
       models: 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model' },
-    { lib: 'https://unpkg.com/@vladmandic/face-api@1.7.15/dist/face-api.js',
+    { id: 'unpkg', lib: 'https://unpkg.com/@vladmandic/face-api@1.7.15/dist/face-api.js',
       models: 'https://unpkg.com/@vladmandic/face-api@1.7.15/model' }
   ];
+  // v2.4: 휴대폰과 연결(Phone Link)·가상 카메라처럼 보이는 이름
+  const VIRTUAL_CAM_RE = /(virtual|phone|휴대폰|가상|link|android|iphone|ipad|mobile|smartphone|스마트폰|무선|wireless|remote|mirror|미러링|obs|droidcam|iriun|camo|epoccam|snap camera|manycam|xsplit|broadcast|streamlabs|e2esoft|ivcam)/i;
   const FACE_INTERVAL_MS = 700;
   const RESULT_AUTO_CLOSE_MS = 4200;
   const NOTICE_AUTO_CLOSE_MS = 3000;
@@ -1738,20 +1784,24 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       tone(ctx, 147, t + 0.16, 0.22, 0.12, 'square');
     } catch (e) {}
   }
-  /* ---------- v2.1: 5개국어 내장 환영 음성 (audio/checkin_{lang}.mp3) ----------
+  /* ---------- v2.1 → v2.4: 5개국어 내장 환영 음성 (audio/checkin_{lang}.mp3) ----------
      · EN·TH·ZH·JA : 내장 MP3 우선 재생 → 실패(파일 없음·차단·오류) 시에만 기기 TTS(speechSynthesis) 폴백
-     · KO          : 기기 한국어 TTS("{name}님, 출석 완료되었습니다!") 우선 → 미지원·음성 없음·오류 시 checkin_ko.mp3 폴백
+     · KO (v2.4)   : 밝은 여성 AI 목소리 MP3 우선! 화면에 뽑힌 응원 멘트 인덱스(0~4)와 1:1로 맞는
+                     audio/checkin_ko_{1..5}.mp3 재생 → 실패 시 audio/checkin_ko.mp3 → 그래도 실패 시에만 기기 TTS
+                     (윈도우 기계음 TTS는 더 이상 먼저 나오지 않습니다 — 관장님 스피커 실청 피드백)
      · 언어 버튼(한국어·EN·ไทย·中文·日本語)을 누르면 그 언어 환영 음성을 한 번 미리 들려줌 (settings.voice가 켜져 있을 때만)
      · 첫 터치에서 오디오를 미리 열어(unlock) 안드로이드 Chrome 자동재생 차단을 피함
      · settings.voice를 끄면 MP3·TTS 모두 재생하지 않습니다. (금액·미납은 어떤 언어로도 말하지 않음) */
   const WELCOME_AUDIO = {
     ko: 'audio/checkin_ko.mp3', en: 'audio/checkin_en.mp3', th: 'audio/checkin_th.mp3', zh: 'audio/checkin_zh.mp3', ja: 'audio/checkin_ja.mp3'
   };
+  // v2.4: 한국어 응원 멘트 5종과 1:1로 맞는 AI 여성 목소리 MP3 (CHEERS.ko[0..4] 순서와 같은 순서)
+  const CHEER_AUDIO_KO = [
+    'audio/checkin_ko_1.mp3', 'audio/checkin_ko_2.mp3', 'audio/checkin_ko_3.mp3', 'audio/checkin_ko_4.mp3', 'audio/checkin_ko_5.mp3'
+  ];
   let welcomeAudioEl = null;
   let welcomeAudioUnlocked = false;
   let welcomePlaySeq = 0;
-  let koSpeakSeq = 0;
-  let koSpeakTimer = null;
 
   function welcomeAudioSrc(lang) { return WELCOME_AUDIO[lang] || WELCOME_AUDIO.ko; }
   function getWelcomeAudioEl() {
@@ -1783,10 +1833,10 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     } catch (e) { try { if (welcomeAudioEl) welcomeAudioEl.muted = false; } catch (e2) {} }
   }
   /**
-   * audio/checkin_{lang}.mp3 재생.
+   * 음성 MP3 파일(src) 하나를 재생합니다. (v2.4: 환영 음성·한국어 응원 멘트별 AI 음성 공용)
    * 재생을 시작하지 못하면(파일 없음·차단·오류) opts.onFail()을 한 번만 호출합니다. 모든 오류는 try/catch로 안전하게 감쌉니다.
    */
-  function playWelcomeAudio(lang, opts) {
+  function playVoiceSrc(src, opts) {
     opts = opts || {};
     if (!state || !state.settings.voice) return false;
     const a = getWelcomeAudioEl();
@@ -1803,7 +1853,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       a.onerror = function () { fail(); };
       a.muted = false;
       a.volume = (opts.volume == null) ? 1 : opts.volume;
-      a.src = welcomeAudioSrc(lang);
+      a.src = src;
       try { a.currentTime = 0; } catch (e) {}
       const p = a.play();
       if (p && typeof p.then === 'function') {
@@ -1813,15 +1863,22 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       return true;
     } catch (e) { fail(); return false; }
   }
+  /** audio/checkin_{lang}.mp3 재생 (v2.4부터는 playVoiceSrc에 위임). */
+  function playWelcomeAudio(lang, opts) {
+    return playVoiceSrc(welcomeAudioSrc(lang), opts);
+  }
   /** 언어 버튼을 눌렀을 때 그 언어 환영 음성을 작게 한 번 미리 들려줍니다. (음성 설정이 꺼져 있으면 재생 안 함) */
   function previewWelcomeAudio(lang) {
     if (!state || !state.settings.voice) return;
     try { playWelcomeAudio(lang, { preview: true, volume: 0.9 }); } catch (e) {}
   }
-  /* ---------- v2.3: 🎲 출석 완료 랜덤 응원 멘트 5종 (화면 + KO TTS) ----------
+  /* ---------- v2.3 → v2.4: 🎲 출석 완료 랜덤 응원 멘트 5종 (화면 + 음성) ----------
      · 출석을 마치면 지금 언어의 응원 멘트 5종 중 하나를 뽑아 완료 화면에 금색으로 표시
      · 직전에 뽑힌 멘트는 다시 나오지 않음 (연속 중복 방지 · 언어별)
-     · KO TTS: "{name}님, 출석 완료되었습니다! {응원 멘트}" — 화면에 보인 바로 그 문장을 읽음
+     · v2.4 KO 음성: 화면에 뽑힌 멘트 인덱스(0~4)와 1:1로 맞는 밝은 여성 AI 목소리 MP3
+                     audio/checkin_ko_{idx+1}.mp3 를 1순위로 재생 ("출석 완료되었습니다! {응원 멘트}")
+                     → 실패 시 audio/checkin_ko.mp3 → 그래도 실패할 때만 기기 TTS
+     · v2.3까지의 윈도우 기계음 TTS 우선 재생은 관장님 스피커 실청 피드백("목소리가 너무 싫어 ㅠ")으로 폐기
      · 금액·미납은 어떤 언어로도 화면·음성에 나오지 않음 */
   const CHEERS = {
     ko: [
@@ -1861,8 +1918,9 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     ]
   };
   const lastCheerIdx = { ko: -1, en: -1, th: -1, zh: -1, ja: -1 };
-  /** 지금 언어의 응원 멘트 1개를 무작위로 뽑습니다. 직전에 뽑힌 멘트는 연속으로 나오지 않습니다. */
-  function pickCheer(lang) {
+  /** 지금 언어의 응원 멘트 1개를 무작위로 뽑아 { idx, text } 로 돌려줍니다.
+   *  직전에 뽑힌 멘트는 연속으로 나오지 않습니다. (v2.4: 한국어 MP3 매칭에 idx 사용) */
+  function pickCheerWithIndex(lang) {
     const L = (CHEERS[lang] && CHEERS[lang].length) ? lang : 'ko';
     const list = CHEERS[L];
     const n = list.length;
@@ -1875,8 +1933,9 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       if (idx >= prev) idx += 1;   // 직전 자리를 건너뛰어 연속 중복 방지
     }
     lastCheerIdx[L] = idx;
-    return list[idx];
+    return { idx: idx, text: list[idx] };
   }
+  function pickCheer(lang) { return pickCheerWithIndex(lang).text; }
   /** 기기 TTS(speechSynthesis)로 한 번 말합니다. 미지원·오류 시 false. */
   function speakDeviceTTS(text, lang) {
     try {
@@ -1893,44 +1952,29 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       return true;
     } catch (e) { return false; }
   }
-  /** KO: 기기 한국어 TTS 우선 시도. 시작하지 못하면(미지원·음성 없음·오류·1.5초 무응답) checkin_ko.mp3로 자동 폴백.
-   *  v2.3: "{name}님, 출석 완료되었습니다! {응원 멘트}" — 화면에 보인 응원 멘트를 그대로 이어 읽습니다. */
-  function speakKoreanCheckin(name, cheer) {
-    const seq = ++koSpeakSeq;
-    let started = false;
-    function fallbackToMp3() {
-      if (started || seq !== koSpeakSeq) return;
-      clearTimeout(koSpeakTimer);
-      try { if (window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) return; } catch (e) {}
-      try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
-      playWelcomeAudio('ko');
-    }
-    try {
-      if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return false;
-      const synth = window.speechSynthesis;
-      const voices = (typeof synth.getVoices === 'function') ? (synth.getVoices() || []) : [];
-      const koVoice = voices.filter(function (v) { return String(v.lang || '').toLowerCase().indexOf('ko') === 0; })[0];
-      if (voices.length > 0 && !koVoice) return false;   // 기기에 한국어 음성이 없음 → 내장 MP3
-      const cheerLine = (cheer ? ' ' + cheer : '');
-      const u = new SpeechSynthesisUtterance(t('tts', { name: name }) + cheerLine);
-      u.lang = 'ko-KR'; u.rate = 1.08; u.pitch = 1.12; u.volume = 1;   // v2.3: 더 밝고 명랑한 목소리 (관장님 요청)
-      if (koVoice) u.voice = koVoice;
-      u.onstart = function () { if (seq !== koSpeakSeq) return; started = true; clearTimeout(koSpeakTimer); };
-      u.onerror = function () { fallbackToMp3(); };
-      try { synth.cancel(); } catch (e) {}
-      synth.speak(u);
-      clearTimeout(koSpeakTimer);
-      koSpeakTimer = setTimeout(fallbackToMp3, 1500);   // 일부 기기는 조용히 실패 → MP3로 폴백
-      return true;
-    } catch (e) { return false; }
-  }
-  /** 출석 완료 인사 — 5개국어 (음성 설정이 꺼져 있으면 아무것도 재생하지 않음) · v2.3: KO TTS에 응원 멘트(cheer)를 붙여 읽음 */
-  function speakCheckin(member, cheer) {
+  /** KO(v2.4): 화면에 뽑힌 응원 멘트 인덱스(0~4)와 1:1로 맞는 밝은 여성 AI 목소리 MP3를 1순위로 재생.
+   *  audio/checkin_ko_{idx+1}.mp3 → (실패 시) audio/checkin_ko.mp3 → (그래도 실패 시에만) 기기 한국어 TTS.
+   *  윈도우 기계음 TTS(SpeechSynthesisUtterance)는 더 이상 먼저 나오지 않습니다. */
+  function speakCheckin(member, cheer, cheerIdx) {
     if (!state || !state.settings.voice) return;
     const name = cleanName(member ? member.name : '');
     const lang = LANGS.indexOf(uiLang) >= 0 ? uiLang : 'ko';
     if (lang === 'ko') {
-      if (!speakKoreanCheckin(name, cheer)) playWelcomeAudio('ko');
+      let idx = (typeof cheerIdx === 'number' && cheerIdx >= 0) ? Math.floor(cheerIdx) : -1;
+      if (idx < 0) idx = Math.max(0, CHEERS.ko.indexOf(cheer));
+      const src = CHEER_AUDIO_KO[idx % CHEER_AUDIO_KO.length] || WELCOME_AUDIO.ko;
+      playVoiceSrc(src, {
+        onFail: function () {
+          if (!state || !state.settings.voice) return;
+          // 1순위 멘트별 MP3 실패 → checkin_ko.mp3 폴백 → 그래도 실패하면 기기 TTS 폴백
+          playVoiceSrc(WELCOME_AUDIO.ko, {
+            onFail: function () {
+              if (!state || !state.settings.voice) return;
+              speakDeviceTTS(t('tts', { name: name }) + (cheer ? ' ' + cheer : ''), 'ko-KR');
+            }
+          });
+        }
+      });
       return;
     }
     playWelcomeAudio(lang, {
@@ -1972,6 +2016,15 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     failReason: null,
     suppress: {},
     keepDoneUntil: 0,
+    backend: 'webgl',      // v2.4: webgl → cpu 폴백 시 'cpu'
+    libError: null,
+    lastModelSource: null,
+    modelsSource: null,
+    lastModelError: null,
+    lastDiag: '',
+    detectErrors: 0,
+    cameraLabel: '',
+    cameraVirtual: false,
     _libPromise: null,
     _modelPromise: null
   };
@@ -1991,6 +2044,225 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     'model-fail': { title: '얼굴 인식 모델을 불러오지 못했어요', msg: '인터넷 연결을 확인하고 <b>다시 시도</b>를 눌러 주세요.<br>지금은 4자리 번호로 출석해 주세요.' }
   };
   const RETRYABLE = ['camera-denied', 'camera-notfound', 'camera-busy', 'camera-error', 'lib-fail', 'model-fail', 'no-faces'];
+
+  /* =====================================================================
+     v2.4: 카메라 선택 · 가상 카메라 자동 회피 · 실패 진단
+     ===================================================================== */
+  let camDevices = [];
+  let activeCameraId = '';
+  let activeCameraLabel = '';
+  let activeCameraVirtual = false;
+  let camNotice = '';
+  const camPreview = { stream: null };
+
+  function isVirtualCameraLabel(label) { return VIRTUAL_CAM_RE.test(String(label || '')); }
+  function getSavedCameraId() { try { return localStorage.getItem(CAMERA_KEY) || ''; } catch (e) { return ''; } }
+  function setSavedCameraId(id) {
+    try { if (id) localStorage.setItem(CAMERA_KEY, String(id)); else localStorage.removeItem(CAMERA_KEY); } catch (e) {}
+  }
+  function errText(err) {
+    if (!err) return '알 수 없는 오류';
+    if (typeof err === 'string') return err;
+    return [err.name, err.message].filter(Boolean).join(': ') || String(err);
+  }
+  function shortSource(src) {
+    src = String(src || '');
+    if (!src) return '';
+    if (/^https?:/i.test(src)) { try { return new URL(src).host; } catch (e) { return src.slice(0, 60); } }
+    return src;
+  }
+  function setFaceDiag(text) {
+    const el = $('#faceDiag');
+    if (!el) return;
+    el.textContent = text || '';
+    el.hidden = !text;
+  }
+  function recordFaceDiag(stage, err, source, extra) {
+    const parts = ['원인: ' + stage];
+    if (source) parts.push('경로 ' + shortSource(source));
+    if (err) parts.push(errText(err));
+    if (face.backend) parts.push('처리 ' + String(face.backend).toUpperCase());
+    if (extra) parts.push(extra);
+    face.lastDiag = parts.join(' · ');
+    setFaceDiag(face.lastDiag);
+    console.warn('[face][diag]', face.lastDiag);
+  }
+  async function listCameras() {
+    try {
+      if (!navigator.mediaDevices || typeof navigator.mediaDevices.enumerateDevices !== 'function') return [];
+      const devs = await navigator.mediaDevices.enumerateDevices();
+      return (devs || []).filter(function (d) { return d && d.kind === 'videoinput'; })
+        .map(function (d, i) {
+          const label = String(d.label || '').trim();
+          return { deviceId: String(d.deviceId || ''), label: label || ('카메라 ' + (i + 1)) };
+        });
+    } catch (e) { console.warn('[camera] enumerateDevices failed', e && e.message); return []; }
+  }
+  function pickCamera(cams, savedId) {
+    if (!cams || !cams.length) return null;
+    if (savedId) {
+      const saved = cams.find(function (c) { return c.deviceId === savedId; });
+      if (saved) return saved;
+    }
+    // 저장값이 없거나 사라졌으면 가상 카메라(휴대폰과 연결·Phone Link 등)가 아닌 실제 카메라를 먼저
+    const real = cams.find(function (c) { return !isVirtualCameraLabel(c.label); });
+    return real || cams[0];
+  }
+  function gumForCamera(deviceId) {
+    const video = deviceId
+      ? { deviceId: { exact: deviceId }, width: { ideal: 640 }, height: { ideal: 480 } }
+      : { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } };
+    return navigator.mediaDevices.getUserMedia({ video: video, audio: false });
+  }
+  function stopStreamTracks(stream) { try { if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} }
+  function streamVideoInfo(stream) {
+    try {
+      const t = (stream && stream.getVideoTracks) ? stream.getVideoTracks()[0] : null;
+      if (!t) return { deviceId: '', label: '' };
+      const s = (typeof t.getSettings === 'function') ? (t.getSettings() || {}) : {};
+      return { deviceId: String(s.deviceId || ''), label: String(t.label || '') };
+    } catch (e) { return { deviceId: '', label: '' }; }
+  }
+  function canRetryDefaultCamera(err) {
+    const n = (err && err.name) || '';
+    return n === 'OverconstrainedError' || n === 'ConstraintNotSatisfiedError' || n === 'NotFoundError' ||
+      n === 'DevicesNotFoundError' || n === 'NotReadableError' || n === 'TrackStartError';
+  }
+  async function acquireCameraStream() {
+    camNotice = '';
+    let cams = await listCameras();
+    const savedId = getSavedCameraId();
+    let chosen = pickCamera(cams, savedId);
+    let stream = null;
+    try {
+      stream = await gumForCamera(chosen && chosen.deviceId ? chosen.deviceId : '');
+    } catch (err) {
+      if (chosen && chosen.deviceId && canRetryDefaultCamera(err)) {
+        console.warn('[camera] chosen camera failed, trying default:', chosen.label, err && err.name);
+        camNotice = '고른 카메라(' + chosen.label + ')를 열지 못해 기본 카메라로 연결했어요.';
+        chosen = null;
+        stream = await gumForCamera('');
+      } else throw err;
+    }
+    // 권한 허용 후에는 카메라 이름이 보입니다. 목록을 다시 읽고, 저장된 선택이 없는데 가상 카메라면 실제 카메라로 바꿉니다.
+    const camsAfter = await listCameras();
+    if (camsAfter.length) { cams = camsAfter; camDevices = camsAfter; }
+    const info = streamVideoInfo(stream);
+    let actualId = info.deviceId || (chosen && chosen.deviceId) || '';
+    let actual = cams.find(function (c) { return actualId && c.deviceId === actualId; }) || null;
+    let actualLabel = (actual && actual.label) || info.label || (chosen && chosen.label) || '';
+    const userPicked = !!(savedId && actualId && savedId === actualId);
+    if (!userPicked && isVirtualCameraLabel(actualLabel)) {
+      const real = cams.find(function (c) { return c.deviceId && c.deviceId !== actualId && !isVirtualCameraLabel(c.label); });
+      if (real) {
+        try {
+          const s2 = await gumForCamera(real.deviceId);
+          stopStreamTracks(stream);
+          stream = s2;
+          actualId = real.deviceId; actual = real; actualLabel = real.label;
+          camNotice = '가상 카메라(' + (info.label || '휴대폰 연결') + ') 대신 실제 카메라(' + real.label + ')를 선택했어요.';
+          console.warn('[camera] virtual camera avoided:', info.label, '→', real.label);
+        } catch (e) {
+          console.warn('[camera] real camera switch failed:', real.label, e && e.name, e && e.message);
+        }
+      }
+    }
+    activeCameraId = actualId || '';
+    activeCameraLabel = actualLabel || '';
+    activeCameraVirtual = isVirtualCameraLabel(actualLabel);
+    face.cameraLabel = activeCameraLabel;
+    face.cameraVirtual = activeCameraVirtual;
+    updateFaceCamSwitch();
+    return stream;
+  }
+  function cameraOptionLabel(c) {
+    return c.label + (isVirtualCameraLabel(c.label) ? ' ⚠️ 가상 카메라?' : '');
+  }
+  function fillCameraSelect(sel, cams, selectedId, autoLabel) {
+    if (!sel) return;
+    const html = [];
+    if (autoLabel != null) html.push('<option value="">' + esc(autoLabel) + '</option>');
+    cams.forEach(function (c) {
+      if (!c.deviceId) return;
+      html.push('<option value="' + esc(c.deviceId) + '">' + esc(cameraOptionLabel(c)) + '</option>');
+    });
+    if (!html.length) html.push('<option value="">카메라를 찾지 못했어요</option>');
+    sel.innerHTML = html.join('');
+    const want = selectedId || '';
+    sel.value = Array.prototype.some.call(sel.options, function (o) { return o.value === want; }) ? want : '';
+  }
+  function updateFaceCamSwitch() {
+    const wrap = $('#faceCamSwitch'), sel = $('#faceCamSelect');
+    if (!wrap || !sel) return;
+    const cams = (camDevices || []).filter(function (c) { return c.deviceId; });
+    if (cams.length < 2) { wrap.hidden = true; return; }
+    fillCameraSelect(sel, cams, activeCameraId, '자동 (실제 카메라 우선)');
+    wrap.hidden = false;
+  }
+  function stopCamPreview() {
+    if (camPreview.stream) { stopStreamTracks(camPreview.stream); camPreview.stream = null; }
+    const v = $('#camPreview');
+    if (v) { try { v.pause(); } catch (e) {} try { v.srcObject = null; } catch (e) {} }
+    const w = $('#camPreviewWrap'); if (w) w.hidden = true;
+  }
+  async function refreshCameraSettingsUI() {
+    const sel = $('#setCamera');
+    if (!sel) return;
+    const cams = await listCameras();
+    if (cams.length) camDevices = cams;
+    const list = cams.filter(function (c) { return c.deviceId; });
+    const saved = getSavedCameraId();
+    const pref = pickCamera(cams, saved);
+    const autoLabel = cams.length
+      ? ('자동 — ' + (pref ? pref.label : '실제 카메라') + (pref && isVirtualCameraLabel(pref.label) ? ' ⚠️ 가상 카메라?' : '') + ' (실제 카메라 우선)')
+      : '자동 (카메라 목록을 읽는 중...)';
+    fillCameraSelect(sel, list, saved, autoLabel);
+    const st = $('#camStatus');
+    if (!st) return;
+    const lines = [];
+    if (!cams.length) {
+      lines.push('카메라 목록이 아직 비어 있어요. [🔄 미리보기 다시 연결]을 누르면 권한을 허용한 뒤 목록이 나타납니다.');
+    } else {
+      const savedCam = saved ? cams.find(function (c) { return c.deviceId === saved; }) : null;
+      lines.push('카메라 ' + list.length + '개 · ' + (saved ? ('저장된 선택: ' + (savedCam ? savedCam.label : '사라진 카메라(자동 선택 사용)')) : '자동 선택'));
+      if (activeCameraLabel) lines.push('지금 연결: ' + activeCameraLabel + (activeCameraVirtual ? ' ⚠️ 가상 카메라' : ''));
+    }
+    if (camNotice) lines.push(camNotice);
+    st.textContent = lines.join(' · ');
+    st.className = 'small cam-status' + (activeCameraVirtual ? ' warn' : '');
+  }
+  async function reconnectCameraPreview() {
+    const sel = $('#setCamera');
+    setSavedCameraId(sel ? sel.value : '');
+    stopCamPreview();
+    stopFaceEngine();
+    const st = $('#camStatus');
+    const btn = $('#btnCamReconnect');
+    if (btn) btn.disabled = true;
+    if (st) { st.textContent = '카메라 연결 중...'; st.className = 'small cam-status'; }
+    try {
+      const stream = await acquireCameraStream();
+      camPreview.stream = stream;
+      const v = $('#camPreview');
+      if (v) { v.srcObject = stream; try { await v.play(); } catch (e) {} }
+      const w = $('#camPreviewWrap'); if (w) w.hidden = false;
+      await refreshCameraSettingsUI();
+      if (st) {
+        st.textContent = '연결됨: ' + (activeCameraLabel || '카메라') +
+          (activeCameraVirtual ? ' · ⚠️ 가상 카메라로 보입니다 — 실제 카메라를 골라 다시 연결하세요' : '') +
+          (camNotice ? ' · ' + camNotice : '');
+        st.className = 'small cam-status ' + (activeCameraVirtual ? 'warn' : 'ok');
+      }
+    } catch (err) {
+      console.warn('[camera] preview connect failed', err && err.name, err && err.message);
+      if (st) {
+        st.textContent = '카메라를 열지 못했어요: ' + errText(err) + ' (' + cameraErrorReason(err) + ')';
+        st.className = 'small cam-status err';
+      }
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
 
   function faceEnvCheck() {
     if (location.protocol === 'file:' || location.protocol === 'content:') return 'file';
@@ -2099,10 +2371,17 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       document.head.appendChild(s);
     });
   }
+  function readTfBackend() {
+    try {
+      const tf = window.faceapi && window.faceapi.tf;
+      return (tf && typeof tf.getBackend === 'function' && tf.getBackend()) || face.backend || 'webgl';
+    } catch (e) { return face.backend || 'webgl'; }
+  }
   function ensureFaceLib() {
     if (window.faceapi) {
       if (!faceLibSource) faceLibSource = FACE_SOURCES[0];
       face.libState = 'ready';
+      face.backend = readTfBackend();
       return Promise.resolve(faceLibSource);
     }
     if (face._libPromise) return face._libPromise;
@@ -2112,10 +2391,17 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
         const src = FACE_SOURCES[i];
         try {
           await loadScriptOnce(src.lib, 30000);
-          if (window.faceapi) { faceLibSource = src; face.libState = 'ready'; return src; }
+          if (window.faceapi) {
+            faceLibSource = src; face.libState = 'ready'; face.libError = null;
+            face.backend = readTfBackend();
+            console.info('[face] library loaded from', src.id, src.lib, '· backend', face.backend);
+            return src;
+          }
           console.warn('[face] global faceapi missing after loading', src.lib);
+          face.libError = { source: src.lib, message: 'faceapi 전역 없음' };
         } catch (e) {
           console.warn('[face] library source failed:', src.lib, e && e.message);
+          face.libError = { source: src.lib, message: errText(e) };
         }
       }
       face.libState = 'failed';
@@ -2124,19 +2410,80 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     return face._libPromise.then(function (r) { face._libPromise = null; return r; },
       function (e) { face._libPromise = null; throw e; });
   }
-  function ensureFaceModels() {
-    if (window.faceapi && face.modelsState === 'ready') return Promise.resolve();
+  // v2.4: WebGL 관련 오류인지 (구형 태블릿의 그래픽 드라이버·컨텍스트 문제면 CPU로 폴백)
+  function isWebglRelatedError(err) {
+    const s = errText(err) + ' ' + String((err && err.stack) || '');
+    return /(webgl|webgl2|gl_|gpu|shader|texture|framebuffer|context lost|out of memory|oom|allocation|backend|compile error|link error|create.*context)/i.test(s);
+  }
+  async function enableCpuBackend(why) {
+    try {
+      const tf = window.faceapi && window.faceapi.tf;
+      if (!tf || typeof tf.setBackend !== 'function') return false;
+      if (face.backend === 'cpu') return false;
+      const cur = (typeof tf.getBackend === 'function') ? tf.getBackend() : '';
+      if (cur === 'cpu') { face.backend = 'cpu'; return false; }
+      await tf.setBackend('cpu');
+      if (typeof tf.ready === 'function') await tf.ready();
+      face.backend = 'cpu';
+      console.warn('[face] WebGL 문제로 CPU 백엔드로 전환합니다:', why);
+      return true;
+    } catch (e) {
+      console.warn('[face] CPU 백엔드 전환 실패:', e && e.message);
+      return false;
+    }
+  }
+  async function loadModelsFrom(src, force) {
+    const nets = window.faceapi.nets;
+    const jobs = [];
+    if (force || !nets.tinyFaceDetector.isLoaded) jobs.push(nets.tinyFaceDetector.loadFromUri(src.models));
+    if (force || !nets.faceLandmark68Net.isLoaded) jobs.push(nets.faceLandmark68Net.loadFromUri(src.models));
+    if (force || !nets.faceRecognitionNet.isLoaded) jobs.push(nets.faceRecognitionNet.loadFromUri(src.models));
+    if (jobs.length) await Promise.all(jobs);
+  }
+  function ensureFaceModels(opts) {
+    opts = opts || {};
+    if (window.faceapi && face.modelsState === 'ready' && !opts.reload) return Promise.resolve();
     if (face._modelPromise) return face._modelPromise;
     face.modelsState = 'loading';
     face._modelPromise = (async function () {
-      const src = await ensureFaceLib();
-      const nets = window.faceapi.nets;
-      const jobs = [];
-      if (!nets.tinyFaceDetector.isLoaded) jobs.push(nets.tinyFaceDetector.loadFromUri(src.models));
-      if (!nets.faceLandmark68Net.isLoaded) jobs.push(nets.faceLandmark68Net.loadFromUri(src.models));
-      if (!nets.faceRecognitionNet.isLoaded) jobs.push(nets.faceRecognitionNet.loadFromUri(src.models));
-      await Promise.all(jobs);
-      face.modelsState = 'ready';
+      const libSrc = await ensureFaceLib();
+      // 1순위: 라이브러리를 불러온 소스. 이어서 나머지 소스로 폴백 (v2.4: 모델도 소스별 재시도)
+      const order = [libSrc].concat(FACE_SOURCES.filter(function (s) { return s !== libSrc; }));
+      let lastErr = null, lastSrc = null;
+      let force = !!opts.reload;
+      for (let i = 0; i < order.length; i++) {
+        const src = order[i];
+        face.lastModelSource = src;
+        try {
+          await loadModelsFrom(src, force);
+          face.modelsSource = src; face.modelsState = 'ready'; face.lastModelError = null;
+          console.info('[face] models loaded from', src.id, src.models, '· backend', face.backend);
+          return;
+        } catch (e) {
+          lastErr = e; lastSrc = src;
+          face.lastModelError = { source: src.models, message: errText(e) };
+          console.warn('[face] model source failed:', src.models, e && e.message);
+          if (isWebglRelatedError(e)) {
+            const switched = await enableCpuBackend(errText(e));
+            if (switched || face.backend === 'cpu') {
+              force = true;   // 백엔드가 바뀌면 이미 올린 모델도 다시 올립니다.
+              try {
+                await loadModelsFrom(src, true);
+                face.modelsSource = src; face.modelsState = 'ready'; face.lastModelError = null;
+                console.info('[face] models loaded from', src.id, '(CPU)', src.models);
+                return;
+              } catch (e2) {
+                lastErr = e2;
+                face.lastModelError = { source: src.models, message: errText(e2) };
+                console.warn('[face] model source failed after CPU fallback:', src.models, e2 && e2.message);
+              }
+            }
+          }
+        }
+      }
+      face.modelsState = 'failed';
+      face.lastModelError = { source: lastSrc ? lastSrc.models : '', message: errText(lastErr) };
+      throw lastErr || new Error('face models failed to load');
     })();
     return face._modelPromise.then(function (r) { face._modelPromise = null; return r; },
       function (e) { face.modelsState = 'failed'; face._modelPromise = null; throw e; });
@@ -2165,6 +2512,8 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     face.loopOn = false;
     clearTimeout(face.loopTimer); face.loopTimer = null;
     face.failReason = null;
+    face.detectErrors = 0;
+    setFaceDiag('');   // v2.4: 새 시도에서는 이전 진단 줄을 지웁니다.
 
     const envErr = faceEnvCheck();
     if (envErr) { showFaceFailure(envErr, { autoSwitch: autoFallback }); return; }
@@ -2172,13 +2521,15 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     setFacePanelMessage(null);
     setFaceStatusKey('busy', 'status_cam_preparing');
     $('#faceStage').classList.remove('has-video');
+    stopCamPreview();
 
     let stream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+      stream = await acquireCameraStream();   // v2.4: 고른 카메라 · 가상 카메라 회피
     } catch (err) {
       if (gen !== face.generation) return;
       console.warn('[face] camera error', err && err.name, err && err.message);
+      recordFaceDiag('카메라', err, '', activeCameraLabel ? ('카메라 ' + activeCameraLabel) : '');
       showFaceFailure(cameraErrorReason(err), { autoSwitch: autoFallback });
       return;
     }
@@ -2193,6 +2544,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       setFaceStatusKey('busy', 'status_face_preparing');
       try { await ensureFaceLib(); } catch (e) {
         if (gen !== face.generation) return;
+        recordFaceDiag('얼굴 인식 프로그램', e, face.libError ? face.libError.source : '');
         showFaceFailure('lib-fail', { autoSwitch: autoFallback }); return;
       }
       if (gen !== face.generation) return;
@@ -2201,6 +2553,8 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
       setFaceStatusKey('busy', 'status_model_loading');
       try { await ensureFaceModels(); } catch (e) {
         if (gen !== face.generation) return;
+        const me = face.lastModelError || {};
+        recordFaceDiag('얼굴 인식 모델', me.message ? new Error(me.message) : e, me.source || (face.lastModelSource ? face.lastModelSource.models : ''));
         showFaceFailure('model-fail', { autoSwitch: autoFallback }); return;
       }
       if (gen !== face.generation) return;
@@ -2208,6 +2562,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     if (!hasFaceMembers()) { showFaceFailure('no-faces', { autoSwitch: autoFallback }); return; }
 
     setFacePanelMessage(null);
+    setFaceDiag('');
     setFaceStatusKey('ok', 'status_face_align');
     face.loopOn = true;
     face.busy = false;
@@ -2232,6 +2587,38 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     }
     return best;
   }
+  /* v2.4: face-api 내부 체인(runAndExtendWithFaceDetection)은 감지 중 오류가 나면 Promise 가 끝나지 않고
+     처리되지 않은 거부(unhandledrejection)만 남깁니다. WebGL 관련 오류면 여기서 CPU 폴백을 시작합니다. */
+  let faceTickSeq = 0;
+  async function fallbackAfterDetectError(reason, gen) {
+    const switched = await enableCpuBackend(errText(reason));
+    if (switched || face.backend === 'cpu') {
+      try {
+        await ensureFaceModels({ reload: true });
+        face.detectErrors = 0;
+        console.warn('[face] detect: switched to CPU backend and reloaded models');
+      } catch (e2) {
+        console.warn('[face] reload after CPU fallback failed', e2 && e2.message);
+        recordFaceDiag('얼굴 감지', reason, '');
+      }
+      if (gen === face.generation && face.loopOn) scheduleFaceTick(gen, 200);
+    } else {
+      recordFaceDiag('얼굴 감지', reason, '');
+      if (gen === face.generation && face.loopOn) scheduleFaceTick(gen, 1500);
+    }
+  }
+  function onFaceUnhandledRejection(ev) {
+    const reason = ev && ev.reason;
+    if (!reason || face.backend === 'cpu') return;
+    if (!isWebglRelatedError(reason)) return;
+    if (!face.loopOn || activeTab !== 'face') return;
+    try { ev.preventDefault(); } catch (e) {}
+    console.warn('[face] unhandled rejection during detection:', errText(reason));
+    face.busy = false;
+    faceTickSeq++;   // 멈춰 버린 이전 faceTick 은 무시하고 새로 시작합니다.
+    fallbackAfterDetectError(reason, face.generation);
+  }
+
   async function faceTick(gen) {
     if (gen !== face.generation || !face.loopOn) return;
     if (document.hidden || activeTab !== 'face' || isOverlayOpen()) { scheduleFaceTick(gen, 350); return; }
@@ -2241,13 +2628,35 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     if (!window.faceapi) { scheduleFaceTick(gen, 400); return; }
 
     face.busy = true;
+    const myTick = ++faceTickSeq;
     const t0 = (window.performance && performance.now) ? performance.now() : Date.now();
     let det = null;
     try {
       const options = new window.faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.45 });
-      det = await window.faceapi.detectSingleFace(video, options).withFaceLandmarks().withFaceDescriptor();
-    } catch (e) { console.warn('[face] detect error', e && e.message); }
-    face.busy = false;
+      const task = window.faceapi.detectSingleFace(video, options).withFaceLandmarks().withFaceDescriptor();
+      // v2.4: face-api 체인이 오류 시 끝나지 않을 수 있어 제한 시간(8초)을 둡니다.
+      const timeout = new Promise(function (_, reject) { setTimeout(function () { reject(new Error('얼굴 감지 제한 시간 초과 (8초)')); }, 8000); });
+      det = await Promise.race([Promise.resolve(task), timeout]);
+      face.detectErrors = 0;
+    } catch (e) {
+      if (myTick !== faceTickSeq) return;   // 이미 unhandledrejection 핸들러에서 CPU 폴백으로 처리됨
+      console.warn('[face] detect error', e && e.message);
+      face.detectErrors = (face.detectErrors || 0) + 1;
+      // v2.4: 구형 태블릿의 WebGL 오류면 CPU 백엔드로 바꿔 모델을 다시 올리고 계속합니다.
+      if (isWebglRelatedError(e) && face.backend !== 'cpu') {
+        const switched = await enableCpuBackend(errText(e));
+        if (switched) {
+          try {
+            await ensureFaceModels({ reload: true });
+            face.detectErrors = 0;
+            console.warn('[face] detect: switched to CPU backend and reloaded models');
+          } catch (e2) { console.warn('[face] reload after CPU fallback failed', e2 && e2.message); }
+        }
+      } else if (face.detectErrors >= 3) {
+        recordFaceDiag('얼굴 감지', e, '');
+      }
+    }
+    if (myTick === faceTickSeq) face.busy = false;
     if (gen !== face.generation || !face.loopOn) return;
 
     const t1 = (window.performance && performance.now) ? performance.now() : Date.now();
@@ -2356,10 +2765,11 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     state.attendance.push(rec);
     saveState();
     syncOnCheckin(rec);
-    const cheer = pickCheer(uiLang);   // v2.3: 매 출석마다 새로 뽑는 응원 멘트 (화면·KO TTS에 같은 문장)
+    const cheerPick = pickCheerWithIndex(uiLang);   // v2.4: 화면 응원 멘트와 같은 인덱스(idx 0~4)의 한국어 AI 음성 MP3를 재생
+    const cheer = cheerPick.text;
     showSuccessOverlay(member, rec, method, { extra: !!memo, cheer: cheer });
     playSuccessChime();
-    speakCheckin(member, cheer);
+    speakCheckin(member, cheer, cheerPick.idx);
     if (!$('#adminModal').hidden && adminUnlocked) refreshAdminData();
     return rec;
   }
@@ -2591,6 +3001,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     stopFaceEngine();
   }
   function closeAdmin() {
+    stopCamPreview();   // v2.4: 설정 탭 미리보기 카메라 끄기
     $('#adminModal').hidden = true;
     adminUnlocked = false;
     memberEditId = null;
@@ -2647,6 +3058,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     $('#adminSec-settings').hidden = adminTab !== 'settings';
   }
   function renderAdminBody() {
+    if (adminTab !== 'settings') stopCamPreview();   // v2.4: 설정 탭을 벗어나면 카메라 미리보기를 끔
     if (adminTab === 'members') renderMembersTab();
     else if (adminTab === 'fees') renderFeesTab();
     else if (adminTab === 'records') renderRecordsTab();
@@ -3171,6 +3583,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     if (stk) stk.value = syncCfg.token || '';
     if (son) son.checked = !!syncCfg.enabled && isSyncConfigured();
     updateSyncUI();
+    refreshCameraSettingsUI();   // v2.4: 카메라 목록·선택·상태
   }
   function changePin() {
     const a = $('#setPinNew').value.trim(), b = $('#setPinConfirm').value.trim();
@@ -3234,6 +3647,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     $('#faceRegModal').hidden = false;
     $('#regStage').classList.remove('has-video');
     regSetStatus('카메라 준비 중...', 'busy');
+    stopCamPreview();
 
     const envErr = faceEnvCheck();
     if (envErr) {
@@ -3244,7 +3658,7 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     }
     let stream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+      stream = await acquireCameraStream();   // v2.4: 고른 카메라 · 가상 카메라 회피
     } catch (err) {
       if (gen !== reg.generation) return;
       const reason = cameraErrorReason(err);
@@ -3648,6 +4062,18 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     $('#btnSyncPush').addEventListener('click', syncManualPushAll);
 
     // 설정
+    // v2.4: 카메라 선택 · 미리보기 다시 연결
+    $('#setCamera').addEventListener('change', function (e) {
+      setSavedCameraId(e.target.value);
+      const st = $('#camStatus');
+      if (st) { st.textContent = '카메라 선택을 저장했어요. [🔄 미리보기 다시 연결]을 눌러 화면을 확인하세요.'; st.className = 'small cam-status'; }
+    });
+    $('#btnCamReconnect').addEventListener('click', reconnectCameraPreview);
+    $('#btnCamReload').addEventListener('click', refreshCameraSettingsUI);
+    $('#faceCamSelect').addEventListener('change', function (e) {
+      setSavedCameraId(e.target.value);
+      if (activeTab === 'face') { stopFaceEngine(); startFaceEngine({ autoFallback: false }); }
+    });
     $('#btnChangePin').addEventListener('click', changePin);
     $('#setVoice').addEventListener('change', function (e) { state.settings.voice = e.target.checked; saveState(); });
     $('#setSound').addEventListener('change', function (e) { state.settings.sound = e.target.checked; saveState(); });
@@ -3676,6 +4102,9 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
     $('#btnRegCapture').addEventListener('click', regCapture);
     $('#btnRegReset').addEventListener('click', regResetShots);
     $('#btnRegSave').addEventListener('click', regSave);
+
+    // v2.4: face-api 감지 중 처리되지 않은 WebGL 오류 거부 → CPU 폴백
+    window.addEventListener('unhandledrejection', onFaceUnhandledRejection);
 
     // 키보드 · 오디오 잠금 해제 (Web Audio + 내장 환영 음성 <audio> 언락)
     document.addEventListener('keydown', onKeydown);

@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#111317">
-<meta name="description" content="무에타이 제왕회관 0원 출석 키오스크 v2.4 — 얼굴 인식 + 4자리 번호 출석 + 회비 납부 관리 + 구글 시트 실시간 연동 + 5개국어(KO·EN·TH·ZH·JA) 화면·내장 환영 음성 + 원클릭 자동 연결(URL #해시) + 출석 완료 랜덤 응원 멘트 5종 + 얼굴 모델 내장(CDN 없이 동작)·카메라 선택(가상 카메라 자동 회피)·한국어 출석 완료 AI 음성 MP3 5종.">
+<meta name="description" content="무에타이 제왕회관 0원 출석 키오스크 v2.4.1 — 얼굴 인식 + 4자리 번호 출석 + 회비 납부 관리 + 구글 시트 실시간 연동 + 5개국어(KO·EN·TH·ZH·JA) 화면·내장 환영 음성 + 원클릭 자동 연결(URL #해시) + 출석 완료 랜덤 응원 멘트 5종 + 얼굴 모델 내장(CDN 없이 동작)·카메라 선택(가상 카메라 자동 회피)·한국어 출석 완료 AI 음성 MP3 5종·화면 6.2초 자동 닫힘·음성 끝 0.35초 여운·언어 버튼=5개국어 출석 안내 음성.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>무에타이 제왕회관 출석 키오스크</title>
 <!--
-  무에타이 제왕회관 출석 키오스크 v2.4
+  무에타이 제왕회관 출석 키오스크 v2.4.1
   - 단일 HTML 파일 + 내장 얼굴 모델(vendor/ · models/) · 0원 (외부 서버 없음)
   - 이 기기 localStorage에 즉시 저장 + (설정 시) 관장님 구글 시트 「제왕회관 출석·회비부」로 실시간 동기화
     · 앱스 스크립트 웹 앱 URL + 비밀 동기화 토큰을 [관장님 관리 → 설정 → ☁️ 구글 시트 실시간 연동]에 넣으면 켜짐
@@ -22,7 +22,7 @@
   - v2.1 추가: 🔊 5개국어 내장 환영 음성 MP3 (audio/checkin_ko|en|th|zh|ja.mp3)
              · EN·TH·ZH·JA → 내장 MP3 우선 재생 (실패 시에만 기기 TTS 폴백)
              · KO → 기기 한국어 TTS("{name}님, 출석 완료되었습니다!") 우선 (미지원·음성 없음·오류 시 checkin_ko.mp3 폴백)
-             · 언어 버튼을 누르면 그 언어 환영 음성을 한 번 미리 들려줌 (음성 설정이 켜져 있을 때만 · 첫 로드 때는 재생 안 함)
+             · 언어 버튼을 누르면 그 언어 환영 음성을 한 번 미리 들려줌 (음성 설정이 켜져 있을 때만 · 첫 로드 때는 재생 안 함) → v2.4.1부터는 출석 완료 음성 대신 출석 안내(audio/guide_{lang}.mp3)를 재생
              · 첫 터치에서 오디오 언락 · 음성 설정을 끄면 MP3·TTS 모두 재생 안 함
              · 언어 버튼은 자기 나라 말(한국어 EN ไทย 中文 日本語) · 등록 얼굴 없음 안내는 얼굴 탭 안에만 깔끔하게(관리 진입 경로 미노출)
   - v2.2 추가: ⚡ 1클릭 자동 연결 (URL #해시 부트스트랩)
@@ -48,6 +48,12 @@
              · 관장님 관리 → 설정 탭에 카메라 드롭다운 + [🔄 미리보기 다시 연결] / 얼굴 화면에 카메라가 2개 이상이면 작은 전환 선택창.
              · 🔊 한국어 출석 완료 음성 = 윈도우 기계음 TTS 대신 밝은 여성 AI 목소리 MP3 5종(audio/checkin_ko_1..5.mp3)을
                화면에 뽑힌 응원 멘트(0~4)와 1:1로 맞춰 재생 (실패 시 checkin_ko.mp3 → 기기 TTS 순서로 폴백).
+  - v2.4.1 패치: 🔊 인사말 끝이 잘리는 느낌 보완 (관장님 실청 피드백) + 언어 버튼 = 출석 안내 음성
+             · 완료 화면 자동 닫힘을 4.2초 → 6.2초로 늘림 (RESULT_AUTO_CLOSE_MS = 6200 · 화면을 터치/클릭하면 기존처럼 즉시 닫힘)
+             · 한국어 AI 음성 MP3 6개(checkin_ko_1..5.mp3 · checkin_ko.mp3) 끝에 0.35초 무음 여운 추가(apad) — 목소리·문장은 그대로
+             · 🔊 언어 버튼(한국어·EN·ไทย·中文·日本語)을 누르면 그 나라 말 '출석 안내' MP3(audio/guide_{lang}.mp3)를 재생
+               — "출석 완료되었습니다!"(audio/checkin_*.mp3)는 오직 실제 출석이 완료된 순간에만 재생
+               (v2.1~v2.4에서는 언어 버튼을 누를 때 출석 완료 음성(checkin_*.mp3)이 미리 들려 출석으로 오해될 수 있었음 → 안내 음성으로 교체)
   - 4자리 번호 출석은 파일을 그대로 열어도(file://) 바로 동작합니다.
   - 얼굴 인식은 https:// 주소에서 사이트에 함께 올린 face-api.min.js(vendor/)와 모델(models/)을 먼저 불러오고,
     실패하면 CDN(jsDelivr → unpkg)으로 넘어가 동작합니다. (v2.3까지는 CDN만 사용)
@@ -578,7 +584,7 @@ body.no-mirror .cam-preview video{transform:none}
     </section>
   </main>
 
-  <footer class="footer-line">출석 키오스크 v2.4 · 🔒 이 기기·관장님 구글 시트에만 저장</footer>
+  <footer class="footer-line">출석 키오스크 v2.4.1 · 🔒 이 기기·관장님 구글 시트에만 저장</footer>
 </div>
 
 <!-- ============ 출석 결과 오버레이 ============ -->
@@ -924,7 +930,7 @@ body.no-mirror .cam-preview video{transform:none}
   /* =====================================================================
      0. 상수 · 유틸
      ===================================================================== */
-  const APP_VERSION = '2.4';
+  const APP_VERSION = '2.4.1';   // v2.4.1: 화면·음성 타이밍 여유 패치
   const STORAGE_KEY = 'jewang_attendance_kiosk_v1';
   const CAMERA_KEY = 'jewang_attendance_kiosk_camera';   // v2.4: 관장님이 고른 카메라 deviceId (이 기기에만)
   // v2.4: 1순위 = 이 사이트에 함께 올린 파일(CDN 없이도 동작), 실패 시 CDN으로 폴백
@@ -938,7 +944,7 @@ body.no-mirror .cam-preview video{transform:none}
   // v2.4: 휴대폰과 연결(Phone Link)·가상 카메라처럼 보이는 이름
   const VIRTUAL_CAM_RE = /(virtual|phone|휴대폰|가상|link|android|iphone|ipad|mobile|smartphone|스마트폰|무선|wireless|remote|mirror|미러링|obs|droidcam|iriun|camo|epoccam|snap camera|manycam|xsplit|broadcast|streamlabs|e2esoft|ivcam)/i;
   const FACE_INTERVAL_MS = 700;
-  const RESULT_AUTO_CLOSE_MS = 4200;
+  const RESULT_AUTO_CLOSE_MS = 6200;   // v2.4.1: 4200 → 6200 (AI 음성 4.56초 + 효과음·재생 지연 + 0.35초 여운 뒤에 닫히도록)
   const NOTICE_AUTO_CLOSE_MS = 3000;
   const METHOD_LABEL = { face: '얼굴', code: '4자리', manual: '수동' };
   const PAY_METHODS = ['현금', '계좌이체', '카드', '기타'];
@@ -1789,7 +1795,8 @@ body.no-mirror .cam-preview video{transform:none}
      · KO (v2.4)   : 밝은 여성 AI 목소리 MP3 우선! 화면에 뽑힌 응원 멘트 인덱스(0~4)와 1:1로 맞는
                      audio/checkin_ko_{1..5}.mp3 재생 → 실패 시 audio/checkin_ko.mp3 → 그래도 실패 시에만 기기 TTS
                      (윈도우 기계음 TTS는 더 이상 먼저 나오지 않습니다 — 관장님 스피커 실청 피드백)
-     · 언어 버튼(한국어·EN·ไทย·中文·日本語)을 누르면 그 언어 환영 음성을 한 번 미리 들려줌 (settings.voice가 켜져 있을 때만)
+     · 언어 버튼(한국어·EN·ไทย·中文·日本語)을 누르면 그 나라 말 '출석 안내'(audio/guide_{lang}.mp3)를 재생 (v2.4.1)
+       — "출석 완료되었습니다!"(audio/checkin_*.mp3)는 오직 실제 출석이 완료된 순간에만 재생
      · 첫 터치에서 오디오를 미리 열어(unlock) 안드로이드 Chrome 자동재생 차단을 피함
      · settings.voice를 끄면 MP3·TTS 모두 재생하지 않습니다. (금액·미납은 어떤 언어로도 말하지 않음) */
   const WELCOME_AUDIO = {
@@ -1867,10 +1874,17 @@ body.no-mirror .cam-preview video{transform:none}
   function playWelcomeAudio(lang, opts) {
     return playVoiceSrc(welcomeAudioSrc(lang), opts);
   }
-  /** 언어 버튼을 눌렀을 때 그 언어 환영 음성을 작게 한 번 미리 들려줍니다. (음성 설정이 꺼져 있으면 재생 안 함) */
-  function previewWelcomeAudio(lang) {
+  /* v2.4.1: 언어 버튼을 누를 때 재생하는 그 나라 말 '출석 안내' MP3 (출석 완료 음성 audio/checkin_*.mp3 와 구분!)
+     · "출석 완료되었습니다!"(checkin_*.mp3)는 오직 실제 출석이 완료된 순간에만 재생합니다.
+     · 언어 버튼은 화면 문구를 바꾸고 이 안내 음성만 들려줍니다 (출석으로 오해될 소리 없음). */
+  const GUIDE_AUDIO = {
+    ko: 'audio/guide_ko.mp3', en: 'audio/guide_en.mp3', th: 'audio/guide_th.mp3', zh: 'audio/guide_zh.mp3', ja: 'audio/guide_ja.mp3'
+  };
+  /** v2.4.1: 언어 버튼을 눌렀을 때 그 나라 말 출석 안내(guide_{lang}.mp3)를 한 번 들려줍니다. (음성 설정이 꺼져 있으면 재생 안 함) */
+  function playGuideAudio(lang) {
     if (!state || !state.settings.voice) return;
-    try { playWelcomeAudio(lang, { preview: true, volume: 0.9 }); } catch (e) {}
+    const src = GUIDE_AUDIO[lang] || GUIDE_AUDIO.ko;
+    try { playVoiceSrc(src, { volume: 0.9 }); } catch (e) {}
   }
   /* ---------- v2.3 → v2.4: 🎲 출석 완료 랜덤 응원 멘트 5종 (화면 + 음성) ----------
      · 출석을 마치면 지금 언어의 응원 멘트 5종 중 하나를 뽑아 완료 화면에 금색으로 표시
@@ -4049,7 +4063,7 @@ body.no-mirror .cam-preview video{transform:none}
       const b = e.target.closest ? e.target.closest('.lang-pill') : null;
       if (!b) return;
       setLang(b.dataset.lang);
-      previewWelcomeAudio(b.dataset.lang);   // 사용자가 직접 언어 버튼을 눌렀을 때만 그 언어 환영 음성을 한 번 미리 들려줌
+      playGuideAudio(b.dataset.lang);   // v2.4.1: 언어 버튼 = 그 나라 말 출석 안내(audio/guide_{lang}.mp3) 재생 — 출석 완료 음성은 실제 출석 완료 때만
     });
 
     // ☁️ 구글 시트 실시간 연동 (v2.0)

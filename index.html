@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#111317">
-<meta name="description" content="무에타이 제왕회관 0원 출석 키오스크 v2.5 — 얼굴 인식 풀스크린 메인 + 구석의 작은 번호 출석 보조 버튼(5개국어) + 출석 완료 회비 납부일·D-day 조용한 안내 카드 + 회비 납부 관리 + 구글 시트 실시간 연동 + 5개국어(KO·EN·TH·ZH·JA) 화면·내장 음성 + 원클릭 자동 연결(URL #해시) + 출석 완료 랜덤 응원 멘트 5종 + 얼굴 모델 내장(CDN 없이 동작)·카메라 선택(가상 카메라 자동 회피)·한국어 출석 완료 AI 음성 MP3 5종·화면 6.2초 자동 닫힘·언어 버튼=5개국어 출석 안내 음성.">
+<meta name="description" content="무에타이 제왕회관 0원 출석 키오스크 v2.6 — 수련생 셀프 얼굴 등록(출석 완료 화면의 🙋 내 얼굴 등록하기) + 얼굴 인식 풀스크린 메인 + 구석의 작은 번호 출석 보조 버튼(5개국어) + 출석 완료 회비 납부일·D-day 조용한 안내 카드 + 회비 납부 관리 + 구글 시트 실시간 연동 + 5개국어(KO·EN·TH·ZH·JA) 화면·내장 음성 + 원클릭 자동 연결(URL #해시) + 출석 완료 랜덤 응원 멘트 5종 + 얼굴 모델 내장(CDN 없이 동작)·카메라 선택(가상 카메라 자동 회피)·한국어 출석 완료 AI 음성 MP3 5종·화면 6.2초 자동 닫힘·언어 버튼=5개국어 출석 안내 음성.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>무에타이 제왕회관 출석 키오스크</title>
 <!--
-  무에타이 제왕회관 출석 키오스크 v2.5
+  무에타이 제왕회관 출석 키오스크 v2.6
   - 단일 HTML 파일 + 내장 얼굴 모델(vendor/ · models/) · 0원 (외부 서버 없음)
   - 이 기기 localStorage에 즉시 저장 + (설정 시) 관장님 구글 시트 「제왕회관 출석·회비부」로 실시간 동기화
     · 앱스 스크립트 웹 앱 URL + 비밀 동기화 토큰을 [관장님 관리 → 설정 → ☁️ 구글 시트 실시간 연동]에 넣으면 켜짐
@@ -68,6 +68,18 @@
                     💳 회비 납부일이 3일 지났어요 · 관장님께 문의해 주세요  (거친 '미납' 대신 완곡한 문구)
                · payDate(다음 납부일)가 없고 회원권 만료일만 있어도 같은 D-day 카드로 안내 · 5개국어(KO·EN·TH·ZH·JA)
                · 금액(원)·'미납'은 화면과 음성 어디에도 나오지 않습니다.
+  - v2.6 추가 (관장님 요청): 🙋 수련생 셀프 얼굴 등록
+             · 아직 얼굴이 등록되지 않은 수련생(hasFace === false)이 4자리 번호로 출석을 마치면,
+               출석 완료 카드 안에 보조 버튼 '🙋 내 얼굴 등록하기'(5개국어)를 보여 줍니다.
+               (얼굴이 이미 등록된 수련생 · 얼굴 인식 프로그램/모델 실패 상태 · 카메라 불가 상태에서는 숨김)
+             · 버튼을 누르면 진행 중인 6.2초 자동 닫힘 타이머를 멈추고 셀프 등록 화면을 엽니다.
+             · 셀프 등록 화면: ① 동의 체크박스(필수 · 기본 해제 — '출석 확인용 얼굴 특징값 저장에 동의합니다
+               (사진은 저장되지 않고 숫자 특징값만 저장)') ② 카메라 실시간 미리보기 + 타원 가이드
+               ③ 동의를 체크하면 활성화되는 [등록] 버튼 ④ 취소/닫기 + 30초 무입력 자동 닫힘(얼굴 메인 복귀)
+             · 기존 관리자 얼굴 등록 엔진·모델·카메라 선택(가상 카메라 회피)·WebGL→CPU 폴백을 그대로 재사용합니다.
+             · 권한 제한: 오직 방금 출석한 본인(member.id)의 faceDescriptors·biometricConsent만 갱신합니다.
+               다른 수련생 목록 · 회비 · 관리자 PIN · 설정에는 접근하지 않습니다. (시트 연동 중이면 upsert_member 자동 전송)
+             · 관리자 화면의 '📷 얼굴 등록' / '얼굴 삭제'는 100% 그대로 유지합니다.
   - 4자리 번호 출석은 파일을 그대로 열어도(file://) 바로 동작합니다.
   - 얼굴 인식은 https:// 주소에서 사이트에 함께 올린 face-api.min.js(vendor/)와 모델(models/)을 먼저 불러오고,
     실패하면 CDN(jsDelivr → unpkg)으로 넘어가 동작합니다. (v2.3까지는 CDN만 사용)
@@ -524,6 +536,25 @@ body.no-mirror .cam-preview video{transform:none}
   .lang-bar{margin-top:-6px}
   .lang-pill{min-height:26px;padding:0 10px;font-size:.68rem}
 }
+/* ================= v2.6: 수련생 셀프 얼굴 등록 ================= */
+.result-self-enroll{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:2px;max-width:100%}
+.result-self-note{font-size:clamp(.76rem,1.6vh,.9rem);font-weight:700;color:#c4f5e0}
+.btn.self-enroll-btn{min-height:54px;padding:0 22px;border-radius:999px;background:linear-gradient(180deg,#e0b65c,#c4923a);border:1.5px solid #f0c76a;color:#1a1408;font-weight:900;font-size:clamp(.95rem,2.05vh,1.08rem);box-shadow:0 6px 18px rgba(0,0,0,.28);animation:selfPulse 1.6s ease-in-out infinite}
+.btn.self-enroll-btn:active{transform:translateY(1px)}
+@keyframes selfPulse{0%,100%{box-shadow:0 6px 18px rgba(0,0,0,.28),0 0 0 0 rgba(240,199,106,.45)}50%{box-shadow:0 6px 18px rgba(0,0,0,.28),0 0 0 7px rgba(240,199,106,0)}}
+.self-enroll-card{width:min(820px,100%)}
+.self-enroll-card .reg-stage{max-height:42dvh}
+.self-who{font-size:clamp(1.02rem,2.2vh,1.2rem);font-weight:900;color:var(--gold2);line-height:1.4;word-break:keep-all}
+.self-privacy{font-size:.86rem;line-height:1.55;color:#d8d4ca;background:#12161c;border:1px dashed var(--line2);border-radius:12px;padding:9px 12px;margin:0}
+.self-idle{font-size:.8rem;color:var(--dim);font-weight:700}
+.self-enroll-card .reg-actions .btn.big{flex:1 1 140px}
+@media (max-width:680px){
+  .self-enroll-card .reg-stage{max-height:36dvh}
+  .btn.self-enroll-btn{min-height:48px;padding:0 18px}
+}
+@media (max-height:520px){
+  .self-enroll-card .reg-stage{max-height:30dvh}
+}
 </style>
 </head>
 <body>
@@ -617,7 +648,7 @@ body.no-mirror .cam-preview video{transform:none}
     </section>
   </main>
 
-  <footer class="footer-line">출석 키오스크 v2.5 · 🔒 이 기기·관장님 구글 시트에만 저장</footer>
+  <footer class="footer-line">출석 키오스크 v2.6 · 🔒 이 기기·관장님 구글 시트에만 저장</footer>
 </div>
 
 <!-- ============ 출석 결과 오버레이 ============ -->
@@ -640,6 +671,10 @@ body.no-mirror .cam-preview video{transform:none}
       <div class="result-fee-sub" id="resultFeeSub" hidden></div>
     </div>
     <div class="result-method" id="resultMethod"></div>
+    <div class="result-self-enroll" id="resultSelfEnroll" hidden>
+      <div class="result-self-note" id="resultSelfEnrollNote">다음부터는 얼굴만 보여도 출석돼요 (10초)</div>
+      <button type="button" class="btn self-enroll-btn" id="btnSelfEnroll" aria-label="내 얼굴 등록하기">🙋 내 얼굴 등록하기</button>
+    </div>
     <div class="result-hint" id="resultHint">화면을 누르면 닫힙니다 · 잠시 뒤 자동으로 닫혀요</div>
     <div class="result-timer"><i id="resultTimerBar"></i></div>
   </div>
@@ -945,6 +980,40 @@ body.no-mirror .cam-preview video{transform:none}
   </div>
 </div>
 
+<!-- ============ v2.6: 수련생 셀프 얼굴 등록 모달 ============ -->
+<div id="selfEnrollModal" class="modal" hidden>
+  <div class="modal-card reg-card self-enroll-card" role="dialog" aria-modal="true" aria-labelledby="selfEnrollTitle">
+    <div class="modal-head">
+      <div>
+        <div class="m-title" id="selfEnrollTitle">🙋 내 얼굴 등록</div>
+        <div class="dim small" id="selfEnrollSub">얼굴 정보는 이 기기에만 저장되고 밖으로 보내지 않아요.</div>
+      </div>
+      <button type="button" class="btn sm ghost" id="btnSelfEnrollClose">✕ 닫기</button>
+    </div>
+    <div class="modal-body reg-body">
+      <label class="consent-box"><input type="checkbox" id="selfEnrollConsent"><span><b id="selfEnrollConsentText">출석 확인용 얼굴 특징값 저장에 동의합니다 (사진은 저장되지 않고 숫자 특징값만 저장)</b><br><span class="dim small" id="selfEnrollConsentHelp">개인정보보호법상 얼굴 정보는 민감정보라 별도 동의가 필요해요. 저장된 얼굴은 언제든 관장님께 요청해 지울 수 있어요.</span></span></label>
+      <div class="reg-grid">
+        <div class="reg-stage" id="selfRegStage">
+          <video id="selfEnrollVideo" autoplay playsinline muted></video>
+          <div class="stage-placeholder"><b>📷</b><span id="selfEnrollCamPlaceholder">카메라 화면</span></div>
+          <div class="oval"></div>
+          <div class="reg-status" id="selfEnrollStatus" data-kind="busy">카메라 준비 중...</div>
+        </div>
+        <div class="reg-side">
+          <div class="self-who" id="selfEnrollWho"></div>
+          <p class="self-privacy" id="selfEnrollPrivacy">얼굴 사진은 저장되지 않아요. 숫자 특징값만 이 기기에 저장되고 밖으로 보내지 않아요.</p>
+          <div class="reg-msg" id="selfEnrollMsg"></div>
+          <div class="reg-actions">
+            <button type="button" class="btn emerald big" id="btnSelfEnrollSave" disabled>등록</button>
+            <button type="button" class="btn ghost big" id="btnSelfEnrollCancel">취소</button>
+          </div>
+          <div class="self-idle" id="selfEnrollIdleNote">30초 동안 조작이 없으면 자동으로 닫혀요</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ============ 확인 대화상자 ============ -->
 <div id="confirmDialog" class="modal confirm-modal" hidden>
   <div class="confirm-card">
@@ -966,7 +1035,7 @@ body.no-mirror .cam-preview video{transform:none}
   /* =====================================================================
      0. 상수 · 유틸
      ===================================================================== */
-  const APP_VERSION = '2.5';   // v2.5: 얼굴 풀스크린 메인 · 작은 번호 출석 보조 버튼 · 회비 납부일 D-day 카드
+  const APP_VERSION = '2.6';   // v2.6: 수련생 셀프 얼굴 등록 (출석 완료 화면 → 🙋 내 얼굴 등록하기)
   const CODE_IDLE_RETURN_MS = 30000;   // v2.5: 번호 키패드에서 30초 입력이 없으면 얼굴 인식 메인으로 자동 복귀
   const STORAGE_KEY = 'jewang_attendance_kiosk_v1';
   const CAMERA_KEY = 'jewang_attendance_kiosk_camera';   // v2.4: 관장님이 고른 카메라 deviceId (이 기기에만)
@@ -1086,6 +1155,33 @@ body.no-mirror .cam-preview video{transform:none}
       res_method_code: '🔢 4자리 번호 출석',
       res_method_manual: '✍️ 수동 출석',
       res_hint: '화면을 누르면 닫힙니다 · 잠시 뒤 자동으로 닫혀요',
+      self_enroll_btn: '🙋 내 얼굴 등록하기',
+      self_enroll_note: '다음부터는 얼굴만 보여도 출석돼요 (10초)',
+      self_enroll_title: '🙋 내 얼굴 등록',
+      self_enroll_sub: '얼굴 정보는 이 기기에만 저장되고 밖으로 보내지 않아요.',
+      self_enroll_who: '{name}님, 타원 안에 얼굴을 맞추고 [등록]을 눌러 주세요.',
+      self_consent: '출석 확인용 얼굴 특징값 저장에 동의합니다 (사진은 저장되지 않고 숫자 특징값만 저장)',
+      self_consent_help: '개인정보보호법상 얼굴 정보는 민감정보라 별도 동의가 필요해요. 저장된 얼굴은 언제든 관장님께 요청해 지울 수 있어요.',
+      self_privacy: '얼굴 사진은 저장되지 않아요. 숫자 특징값만 이 기기에 저장되고 밖으로 보내지 않아요.',
+      self_cam_placeholder: '카메라 화면',
+      self_status_preparing: '카메라 준비 중...',
+      self_status_model: '얼굴 인식 준비 중...',
+      self_status_ready: '타원 안에 얼굴을 맞춰 주세요',
+      self_status_capturing: '얼굴을 확인하는 중...',
+      self_status_saved: '얼굴 등록 완료!',
+      self_status_no_face: '얼굴을 찾지 못했어요',
+      self_status_error: '카메라·얼굴 인식을 쓸 수 없어요',
+      self_btn_close: '✕ 닫기',
+      self_btn_save: '등록',
+      self_btn_cancel: '취소',
+      self_msg_need_consent: '먼저 위의 동의 체크를 해 주세요.',
+      self_msg_ready_wait: '카메라와 얼굴 인식이 아직 준비 중이에요. 잠시 후 다시 눌러 주세요.',
+      self_msg_no_face: '얼굴을 찾지 못했어요. 타원 안에 얼굴을 맞추고 밝은 곳에서 다시 눌러 주세요.',
+      self_msg_error: '얼굴 인식을 준비하지 못했어요. 닫고 잠시 후 다시 시도해 주세요.',
+      self_msg_camera: '카메라를 켜지 못했어요. 닫고 잠시 후 다시 시도해 주세요.',
+      self_msg_success: '{name}님, 얼굴 등록 완료! 다음부터는 얼굴만 보여도 출석돼요.',
+      self_idle_note: '{n}초 동안 조작이 없으면 자동으로 닫혀요',
+      self_idle_closed: '조작이 없어 얼굴 등록을 닫았어요.',
       notice_kicker: '이미 출석 완료',
       notice_time: '{time} 출석',
       notice_method: '오늘 {n}회 출석 · 마지막 {time}',
@@ -1182,6 +1278,33 @@ body.no-mirror .cam-preview video{transform:none}
       res_method_code: '🔢 4-digit number',
       res_method_manual: '✍️ Manual',
       res_hint: 'Tap the screen to close · closes automatically',
+      self_enroll_btn: '🙋 Register my face',
+      self_enroll_note: 'Next time, just show your face to check in (10 sec)',
+      self_enroll_title: '🙋 Register my face',
+      self_enroll_sub: 'Your face data is stored only on this device and never sent anywhere.',
+      self_enroll_who: '{name}, align your face inside the oval and tap [Register].',
+      self_consent: 'I agree to save my face feature values for attendance (no photo is saved — numbers only)',
+      self_consent_help: 'Face data is sensitive personal information, so a separate consent is required. You can ask the instructor to delete it anytime.',
+      self_privacy: 'No photo is saved. Only numerical feature values are stored on this device and never sent anywhere.',
+      self_cam_placeholder: 'Camera',
+      self_status_preparing: 'Preparing camera...',
+      self_status_model: 'Preparing face recognition...',
+      self_status_ready: 'Align your face inside the oval',
+      self_status_capturing: 'Checking your face...',
+      self_status_saved: 'Face registered!',
+      self_status_no_face: 'No face found',
+      self_status_error: 'Camera / face recognition unavailable',
+      self_btn_close: '✕ Close',
+      self_btn_save: 'Register',
+      self_btn_cancel: 'Cancel',
+      self_msg_need_consent: 'Please check the consent box above first.',
+      self_msg_ready_wait: 'The camera and face recognition are still getting ready. Please tap again in a moment.',
+      self_msg_no_face: 'No face found. Align your face inside the oval in a bright place and tap again.',
+      self_msg_error: 'Could not get face recognition ready. Close and try again in a moment.',
+      self_msg_camera: 'Could not start the camera. Close and try again in a moment.',
+      self_msg_success: '{name}, your face is registered! From now on, just show your face to check in.',
+      self_idle_note: 'Closes automatically after {n} seconds of no input',
+      self_idle_closed: 'Face registration closed because there was no input.',
       notice_kicker: 'Already checked in',
       notice_time: 'Checked in at {time}',
       notice_method: 'Today: {n} check-in(s) · Last {time}',
@@ -1278,6 +1401,33 @@ body.no-mirror .cam-preview video{transform:none}
       res_method_code: '🔢 เลข 4 หลัก',
       res_method_manual: '✍️ บันทึกเอง',
       res_hint: 'แตะหน้าจอเพื่อปิด · ระบบจะปิดอัตโนมัติในอีกสักครู่',
+      self_enroll_btn: '🙋 ลงทะเบียนใบหน้าของฉัน',
+      self_enroll_note: 'ครั้งหน้าสแกนใบหน้าเพื่อเช็กอินได้เลย (10 วินาที)',
+      self_enroll_title: '🙋 ลงทะเบียนใบหน้าของฉัน',
+      self_enroll_sub: 'ข้อมูลใบหน้าเก็บไว้ในอุปกรณ์นี้เท่านั้น ไม่ส่งออกไปที่อื่น',
+      self_enroll_who: '{name} จัดใบหน้าให้อยู่ในวงรีแล้วกด [ลงทะเบียน]',
+      self_consent: 'ยินยอมให้บันทึกค่าลักษณะใบหน้าเพื่อยืนยันการเช็กอิน (ไม่บันทึกรูปภาพ บันทึกเฉพาะค่าตัวเลข)',
+      self_consent_help: 'ข้อมูลใบหน้าเป็นข้อมูลส่วนบุคคลอ่อนไหวตามกฎหมาย จึงต้องได้รับความยินยอมแยกต่างหาก สามารถขอลบได้จากผู้สอนทุกเมื่อ',
+      self_privacy: 'ไม่มีการบันทึกรูปภาพ บันทึกเฉพาะค่าตัวเลขไว้ในอุปกรณ์นี้เท่านั้น และไม่ส่งออกไปที่อื่น',
+      self_cam_placeholder: 'กล้อง',
+      self_status_preparing: 'กำลังเตรียมกล้อง...',
+      self_status_model: 'กำลังเตรียมระบบจดจำใบหน้า...',
+      self_status_ready: 'จัดใบหน้าให้อยู่ในวงรี',
+      self_status_capturing: 'กำลังตรวจสอบใบหน้า...',
+      self_status_saved: 'ลงทะเบียนใบหน้าแล้ว!',
+      self_status_no_face: 'ไม่พบใบหน้า',
+      self_status_error: 'ไม่สามารถใช้กล้อง/การจดจำใบหน้าได้',
+      self_btn_close: '✕ ปิด',
+      self_btn_save: 'ลงทะเบียน',
+      self_btn_cancel: 'ยกเลิก',
+      self_msg_need_consent: 'กรุณาติ๊กช่องยินยอมด้านบนก่อน',
+      self_msg_ready_wait: 'กล้องและระบบจดจำใบหน้ายังเตรียมไม่เสร็จ กรุณากดอีกครั้งในอีกสักครู่',
+      self_msg_no_face: 'ไม่พบใบหน้า กรุณาจัดใบหน้าให้อยู่ในวงรีในที่ที่มีแสงสว่างแล้วกดอีกครั้ง',
+      self_msg_error: 'ไม่สามารถเตรียมระบบจดจำใบหน้าได้ กรุณาปิดแล้วลองอีกครั้งในอีกสักครู่',
+      self_msg_camera: 'เปิดกล้องไม่ได้ กรุณาปิดแล้วลองอีกครั้งในอีกสักครู่',
+      self_msg_success: '{name} ลงทะเบียนใบหน้าแล้ว! ครั้งหน้าสแกนใบหน้าเพื่อเช็กอินได้เลย',
+      self_idle_note: 'หากไม่มีการแตะเป็นเวลา {n} วินาที ระบบจะปิดอัตโนมัติ',
+      self_idle_closed: 'ไม่มีการแตะ ระบบจึงปิดการลงทะเบียนใบหน้า',
       notice_kicker: 'เช็กอินแล้ว',
       notice_time: 'เช็กอินเมื่อ {time}',
       notice_method: 'วันนี้ {n} ครั้ง · ล่าสุด {time}',
@@ -1374,6 +1524,33 @@ body.no-mirror .cam-preview video{transform:none}
       res_method_code: '🔢 4位數號碼',
       res_method_manual: '✍️ 手動',
       res_hint: '點擊畫面即可關閉 · 稍後會自動關閉',
+      self_enroll_btn: '🙋 登錄我的人臉',
+      self_enroll_note: '下次只要露臉就能簽到（10秒）',
+      self_enroll_title: '🙋 登錄我的人臉',
+      self_enroll_sub: '人臉資料只儲存在本裝置，不會傳送到任何地方。',
+      self_enroll_who: '{name}，請將臉對準橢圓框內，然後按 [登錄]。',
+      self_consent: '同意儲存用於簽到的人臉特徵值（不儲存照片，只儲存數字特徵值）',
+      self_consent_help: '人臉資料屬於敏感個人資料，需另行同意。可隨時請教練協助刪除。',
+      self_privacy: '不儲存照片。只在本裝置儲存數字特徵值，不會傳送到任何地方。',
+      self_cam_placeholder: '攝影機畫面',
+      self_status_preparing: '正在準備相機...',
+      self_status_model: '正在準備人臉辨識...',
+      self_status_ready: '請將臉對準橢圓框內',
+      self_status_capturing: '正在確認臉部...',
+      self_status_saved: '人臉登錄完成！',
+      self_status_no_face: '找不到人臉',
+      self_status_error: '無法使用相機／人臉辨識',
+      self_btn_close: '✕ 關閉',
+      self_btn_save: '登錄',
+      self_btn_cancel: '取消',
+      self_msg_need_consent: '請先勾選上方的同意項目。',
+      self_msg_ready_wait: '相機與人臉辨識尚未準備完成，請稍後再按一次。',
+      self_msg_no_face: '找不到人臉。請在明亮處將臉對準橢圓框內再按一次。',
+      self_msg_error: '無法準備人臉辨識，請關閉後稍後再試。',
+      self_msg_camera: '無法開啟相機，請關閉後稍後再試。',
+      self_msg_success: '{name}，人臉登錄完成！下次只要露臉就能簽到。',
+      self_idle_note: '{n} 秒內無操作將自動關閉',
+      self_idle_closed: '因無操作，已關閉人臉登錄。',
       notice_kicker: '已簽到',
       notice_time: '{time} 已簽到',
       notice_method: '今日 {n} 次簽到 · 最後 {time}',
@@ -1470,6 +1647,33 @@ body.no-mirror .cam-preview video{transform:none}
       res_method_code: '🔢 4桁番号',
       res_method_manual: '✍️ 手動',
       res_hint: '画面をタップすると閉じます · しばらくすると自動で閉じます',
+      self_enroll_btn: '🙋 自分の顔を登録する',
+      self_enroll_note: '次回から顔を映すだけでチェックインできます（10秒）',
+      self_enroll_title: '🙋 自分の顔を登録',
+      self_enroll_sub: '顔情報はこの端末にのみ保存され、外部には送信されません。',
+      self_enroll_who: '{name}さん、楕円の中に顔を合わせて［登録］を押してください。',
+      self_consent: '出席確認用の顔特徴値の保存に同意します（写真は保存されず、数値の特徴値のみ保存）',
+      self_consent_help: '顔情報はセンシティブな個人情報のため、別途の同意が必要です。保存した顔はいつでも先生に依頼して削除できます。',
+      self_privacy: '顔写真は保存されません。数値の特徴値だけがこの端末に保存され、外部には送信されません。',
+      self_cam_placeholder: 'カメラ画面',
+      self_status_preparing: 'カメラを準備中...',
+      self_status_model: '顔認証を準備中...',
+      self_status_ready: '楕円の中に顔を合わせてください',
+      self_status_capturing: '顔を確認中...',
+      self_status_saved: '顔の登録が完了しました！',
+      self_status_no_face: '顔が見つかりませんでした',
+      self_status_error: 'カメラ・顔認証を利用できません',
+      self_btn_close: '✕ 閉じる',
+      self_btn_save: '登録',
+      self_btn_cancel: 'キャンセル',
+      self_msg_need_consent: '先に上の同意にチェックを入れてください。',
+      self_msg_ready_wait: 'カメラと顔認証の準備中です。少し待ってからもう一度押してください。',
+      self_msg_no_face: '顔が見つかりませんでした。明るい場所で楕円の中に顔を合わせて、もう一度押してください。',
+      self_msg_error: '顔認証を準備できませんでした。閉じて、しばらくしてからもう一度お試しください。',
+      self_msg_camera: 'カメラを起動できませんでした。閉じて、しばらくしてからもう一度お試しください。',
+      self_msg_success: '{name}さん、顔の登録が完了しました！次回から顔を映すだけでチェックインできます。',
+      self_idle_note: '{n}秒間操作がないと自動で閉じます',
+      self_idle_closed: '操作がなかったため、顔の登録を閉じました。',
       notice_kicker: 'チェックイン済み',
       notice_time: '{time} チェックイン',
       notice_method: '本日 {n} 回 · 最後 {time}',
@@ -1540,6 +1744,10 @@ body.no-mirror .cam-preview video{transform:none}
     set('#resultTotalLabel', t('chk_total'));
     set('#resultDaysLabel', t('chk_until_expiry'));
     set('#resultHint', t('res_hint'));
+    const selfBtnL = $('#btnSelfEnroll');
+    if (selfBtnL) { selfBtnL.textContent = t('self_enroll_btn'); selfBtnL.setAttribute('aria-label', t('self_enroll_btn')); }
+    set('#resultSelfEnrollNote', t('self_enroll_note'));
+    if (!$('#selfEnrollModal').hidden) applySelfEnrollTexts();
     set('#extraTitle', t('extra_title'));
     set('#extraCancel', t('extra_cancel'));
     set('#extraOk', t('extra_ok'));
@@ -2813,7 +3021,7 @@ body.no-mirror .cam-preview video{transform:none}
   }
   function isOverlayOpen() {
     return !$('#resultOverlay').hidden || !$('#extraOverlay').hidden || !$('#pickerOverlay').hidden ||
-      !$('#adminModal').hidden || !$('#payModal').hidden || !$('#faceRegModal').hidden || !$('#confirmDialog').hidden;
+      !$('#adminModal').hidden || !$('#payModal').hidden || !$('#faceRegModal').hidden || !$('#selfEnrollModal').hidden || !$('#confirmDialog').hidden;
   }
   function canAutoReturnToFace() { return face.ready === true; }
   function clearCodeIdleTimer() { clearTimeout(codeIdleTimer); codeIdleTimer = null; }
@@ -3008,6 +3216,20 @@ body.no-mirror .cam-preview video{transform:none}
       cheerEl.textContent = cheerTxt;
       cheerEl.hidden = !cheerTxt;
     }
+    // v2.6: 아직 얼굴이 등록되지 않은 수련생(hasFace === false)에게만 · 얼굴 인식 모델 실패 상태에서는 숨김
+    const seWrap = $('#resultSelfEnroll');
+    const seBtn = $('#btnSelfEnroll');
+    const canSelf = !memberHasFace(member) && canSelfEnrollNow();
+    selfEnrollCtx = canSelf ? { memberId: member.id } : null;
+    if (seWrap) {
+      seWrap.hidden = !canSelf;
+      if (canSelf && seBtn) {
+        seBtn.textContent = t('self_enroll_btn');
+        seBtn.setAttribute('aria-label', t('self_enroll_btn'));
+        const seNote = $('#resultSelfEnrollNote');
+        if (seNote) seNote.textContent = t('self_enroll_note');
+      }
+    }
     ov.hidden = false;
     const card = $('#resultCard');
     card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
@@ -3040,6 +3262,9 @@ body.no-mirror .cam-preview video{transform:none}
     $('#resultGroup').hidden = true;
     const cheerEl = $('#resultCheer');
     if (cheerEl) { cheerEl.hidden = true; cheerEl.textContent = ''; }
+    // v2.6: 이미 출석 안내 화면에서는 셀프 얼굴 등록 버튼을 띄우지 않습니다
+    const seWrapN = $('#resultSelfEnroll'); if (seWrapN) seWrapN.hidden = true;
+    selfEnrollCtx = null;
     ov.hidden = false;
     const card = $('#resultCard');
     card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
@@ -3051,6 +3276,8 @@ body.no-mirror .cam-preview video{transform:none}
   function closeResultOverlay() {
     clearTimeout(resultTimer); resultTimer = null;
     $('#resultOverlay').hidden = true;
+    selfEnrollCtx = null;
+    const seWrapC = $('#resultSelfEnroll'); if (seWrapC) seWrapC.hidden = true;
     // v2.5: 번호 키패드로 출석을 마쳤으면 결과 화면이 닫힐 때 얼굴 인식 메인으로 자동 복귀
     if (pendingFaceReturn) {
       pendingFaceReturn = false;
@@ -3929,11 +4156,234 @@ body.no-mirror .cam-preview video{transform:none}
   }
 
   /* =====================================================================
+     10-B. v2.6: 수련생 셀프 얼굴 등록 (출석 완료 화면 → 본인만)
+       · 오직 방금 번호로 출석한 본인(member.id)의 얼굴 특징값·동의 플래그만 갱신합니다.
+       · 수련생 목록·회비·관리자 PIN·설정 등 관리자 기능에는 절대 접근하지 않습니다.
+       · 동의 체크(필수·기본 해제) → 카메라 실시간 미리보기 + 타원 가이드 → [등록]
+       · 30초 동안 조작이 없으면 자동으로 닫히고 얼굴 메인 화면으로 돌아갑니다.
+     ===================================================================== */
+  const SELF_ENROLL_IDLE_MS = 30000;
+  // 이 실패 상태에서는 셀프 얼굴 등록 버튼을 띄우지 않습니다. (카메라 불가 · 얼굴 인식 프로그램/모델 로드 실패)
+  const SELF_ENROLL_HIDE_REASONS = ['file', 'insecure', 'nocamapi', 'camera-denied', 'camera-notfound', 'camera-busy', 'camera-error', 'lib-fail', 'model-fail'];
+  const selfEnroll = { memberId: null, stream: null, busy: false, ready: false, generation: 0, idleTimer: null, idleTick: null, idleDeadline: 0, idleRemain: 30 };
+  let selfEnrollCtx = null;
+
+  function memberHasFace(m) {
+    return !!(m && m.biometricConsent && Array.isArray(m.faceDescriptors) && m.faceDescriptors.length > 0);
+  }
+  /** 지금 셀프 얼굴 등록을 열 수 있는 환경인지 (카메라 사용 가능 · 얼굴 인식 모델 실패 아님 · 등록 얼굴 없음은 허용) */
+  function canSelfEnrollNow() {
+    if (faceEnvCheck()) return false;
+    if (face.libState === 'failed' || face.modelsState === 'failed') return false;
+    if (face.failReason && SELF_ENROLL_HIDE_REASONS.indexOf(face.failReason) >= 0) return false;
+    return true;
+  }
+  function updateSelfEnrollIdleNote() {
+    const el = $('#selfEnrollIdleNote');
+    if (el) el.textContent = t('self_idle_note', { n: selfEnroll.idleRemain });
+  }
+  function clearSelfEnrollIdle() {
+    clearTimeout(selfEnroll.idleTimer); selfEnroll.idleTimer = null;
+    clearInterval(selfEnroll.idleTick); selfEnroll.idleTick = null;
+  }
+  function resetSelfEnrollIdle() {
+    if ($('#selfEnrollModal').hidden) return;
+    clearTimeout(selfEnroll.idleTimer);
+    selfEnroll.idleDeadline = Date.now() + SELF_ENROLL_IDLE_MS;
+    selfEnroll.idleRemain = Math.ceil(SELF_ENROLL_IDLE_MS / 1000);
+    updateSelfEnrollIdleNote();
+    selfEnroll.idleTimer = setTimeout(selfEnrollIdleClose, SELF_ENROLL_IDLE_MS);
+    if (!selfEnroll.idleTick) {
+      selfEnroll.idleTick = setInterval(function () {
+        if ($('#selfEnrollModal').hidden) return;
+        const rem = Math.max(1, Math.ceil((selfEnroll.idleDeadline - Date.now()) / 1000));
+        if (rem !== selfEnroll.idleRemain) { selfEnroll.idleRemain = rem; updateSelfEnrollIdleNote(); }
+      }, 250);
+    }
+  }
+  function selfEnrollIdleClose() {
+    if ($('#selfEnrollModal').hidden) return;
+    closeSelfEnroll({ idle: true });
+  }
+  function selfEnrollSetStatus(text, kind) {
+    const el = $('#selfEnrollStatus');
+    if (!el) return;
+    el.textContent = text;
+    el.dataset.kind = kind || 'busy';
+  }
+  function selfEnrollSetMsg(text, kind) {
+    const el = $('#selfEnrollMsg');
+    if (!el) return;
+    el.textContent = text || '';
+    el.className = 'reg-msg' + (kind ? ' ' + kind : '');
+  }
+  function updateSelfEnrollUI() {
+    const consent = $('#selfEnrollConsent').checked;
+    const btn = $('#btnSelfEnrollSave');
+    if (btn) btn.disabled = !(consent && selfEnroll.ready && !selfEnroll.busy);
+  }
+  function applySelfEnrollTexts() {
+    const m = (state && state.members) ? state.members.find(function (x) { return x.id === selfEnroll.memberId; }) : null;
+    const set = function (sel, txt) { const el = $(sel); if (el) el.textContent = txt; };
+    set('#selfEnrollTitle', t('self_enroll_title'));
+    set('#selfEnrollSub', t('self_enroll_sub'));
+    set('#btnSelfEnrollClose', t('self_btn_close'));
+    set('#selfEnrollConsentText', t('self_consent'));
+    set('#selfEnrollConsentHelp', t('self_consent_help'));
+    set('#selfEnrollCamPlaceholder', t('self_cam_placeholder'));
+    set('#selfEnrollPrivacy', t('self_privacy'));
+    set('#selfEnrollWho', m ? t('self_enroll_who', { name: cleanName(m.name) }) : '');
+    set('#btnSelfEnrollSave', t('self_btn_save'));
+    set('#btnSelfEnrollCancel', t('self_btn_cancel'));
+    updateSelfEnrollIdleNote();
+  }
+  async function openSelfEnroll(memberId) {
+    const m = state.members.find(function (x) { return x.id === memberId; });
+    if (!m) return;
+    selfEnroll.memberId = memberId;
+    selfEnroll.busy = false; selfEnroll.ready = false;
+    const gen = ++selfEnroll.generation;
+    clearCodeIdleTimer();
+    stopFaceEngine();   // 카메라를 셀프 등록 화면에 넘겨줍니다 (관리자 얼굴 등록과 같은 방식)
+    $('#selfEnrollConsent').checked = false;   // 동의는 필수 · 기본 해제
+    selfEnrollSetMsg('');
+    applySelfEnrollTexts();
+    updateSelfEnrollUI();
+    $('#selfEnrollModal').hidden = false;
+    $('#selfRegStage').classList.remove('has-video');
+    selfEnrollSetStatus(t('self_status_preparing'), 'busy');
+    resetSelfEnrollIdle();
+
+    const envErr = faceEnvCheck();
+    if (envErr) {
+      selfEnrollSetStatus(t('self_status_error'), 'err');
+      selfEnrollSetMsg(t('self_msg_error'), 'error');
+      return;
+    }
+    let stream;
+    try {
+      stream = await acquireCameraStream();   // v2.4: 고른 카메라 · 가상 카메라 회피 로직 재사용
+    } catch (err) {
+      if (gen !== selfEnroll.generation) return;
+      console.warn('[self-enroll] camera error', err && err.name, err && err.message);
+      selfEnrollSetStatus(t('self_status_error'), 'err');
+      selfEnrollSetMsg(t('self_msg_camera'), 'error');
+      return;
+    }
+    if (gen !== selfEnroll.generation) { stopStreamTracks(stream); return; }
+    selfEnroll.stream = stream;
+    const v = $('#selfEnrollVideo');
+    try { v.srcObject = stream; await v.play(); } catch (e) { console.warn('[self-enroll] video.play', e); }
+    if (gen !== selfEnroll.generation) return;
+    $('#selfRegStage').classList.add('has-video');
+    selfEnrollSetStatus(t('self_status_model'), 'busy');
+    try {
+      await ensureFaceLib();
+      if (gen !== selfEnroll.generation) return;
+      await ensureFaceModels();   // v2.4: 소스 폴백 · WebGL→CPU 폴백 그대로 재사용
+      if (gen !== selfEnroll.generation) return;
+    } catch (e) {
+      if (gen !== selfEnroll.generation) return;
+      console.warn('[self-enroll] model load failed', e && e.message);
+      selfEnrollSetStatus(t('self_status_error'), 'err');
+      selfEnrollSetMsg(t('self_msg_error'), 'error');
+      return;
+    }
+    selfEnroll.ready = true;
+    selfEnrollSetStatus(t('self_status_ready'), 'ok');
+    updateSelfEnrollUI();
+  }
+  function closeSelfEnroll(opts) {
+    opts = opts || {};
+    const wasOpen = !$('#selfEnrollModal').hidden;
+    selfEnroll.generation++;
+    clearSelfEnrollIdle();
+    $('#selfEnrollModal').hidden = true;
+    $('#resultOverlay').hidden = true;   // 셀프 등록으로 넘어가며 멈춘 출석 완료 화면도 닫습니다
+    if (selfEnroll.stream) { stopStreamTracks(selfEnroll.stream); selfEnroll.stream = null; }
+    const v = $('#selfEnrollVideo');
+    if (v) { try { v.pause(); } catch (e) {} try { v.srcObject = null; } catch (e) {} }
+    $('#selfRegStage').classList.remove('has-video');
+    selfEnroll.memberId = null; selfEnroll.ready = false; selfEnroll.busy = false;
+    const saveBtn = $('#btnSelfEnrollSave'); if (saveBtn) saveBtn.disabled = true;
+    $('#selfEnrollConsent').checked = false;
+    selfEnrollCtx = null;
+    pendingFaceReturn = false;
+    if (!wasOpen) return;
+    if (opts.idle) toast(t('self_idle_closed'), 'info');
+    // 얼굴 메인 화면 복귀 (등록 완료 시 새 얼굴과 함께 얼굴 인식 메인을 다시 시작)
+    if (opts.registered) {
+      if (activeTab === 'face') ensureFaceRunning(); else setActiveTab('face');
+    } else if (activeTab === 'code' && canAutoReturnToFace()) {
+      setActiveTab('face', { auto: true });
+    } else if (activeTab === 'face') {
+      ensureFaceRunning();
+    } else if (activeTab === 'code') {
+      resetCodeIdleTimer();
+    }
+  }
+  async function selfEnrollCapture() {
+    if (selfEnroll.busy) return;
+    const mid = selfEnroll.memberId;
+    if (!mid) return;
+    if (!$('#selfEnrollConsent').checked) { selfEnrollSetMsg(t('self_msg_need_consent'), 'warn'); updateSelfEnrollUI(); return; }
+    if (!selfEnroll.ready) { selfEnrollSetMsg(t('self_msg_ready_wait'), 'warn'); updateSelfEnrollUI(); return; }
+    const v = $('#selfEnrollVideo');
+    if (!videoReady(v) || !window.faceapi) { selfEnrollSetMsg(t('self_msg_ready_wait'), 'warn'); updateSelfEnrollUI(); return; }
+    selfEnroll.busy = true; updateSelfEnrollUI();
+    selfEnrollSetStatus(t('self_status_capturing'), 'busy');
+    let det = null;
+    const detectOnce = function () {
+      const opt = new window.faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 });
+      return window.faceapi.detectSingleFace(v, opt).withFaceLandmarks().withFaceDescriptor();
+    };
+    try {
+      det = await detectOnce();
+    } catch (e) {
+      console.warn('[self-enroll] detect error', e && e.message);
+      if (isWebglRelatedError(e) && face.backend !== 'cpu') {   // v2.4: WebGL 오류 → CPU 폴백 후 한 번 더
+        const switched = await enableCpuBackend(errText(e));
+        if (switched || face.backend === 'cpu') {
+          try { await ensureFaceModels({ reload: true }); det = await detectOnce(); }
+          catch (e2) { console.warn('[self-enroll] detect after CPU fallback failed', e2 && e2.message); }
+        }
+      }
+    }
+    selfEnroll.busy = false;
+    if ($('#selfEnrollModal').hidden || selfEnroll.memberId !== mid) return;
+    if (!det || !det.descriptor) {
+      selfEnrollSetStatus(t('self_status_no_face'), 'warn');
+      selfEnrollSetMsg(t('self_msg_no_face'), 'warn');
+      updateSelfEnrollUI();
+      return;
+    }
+    saveSelfEnroll(mid, roundDescriptor(det.descriptor));
+  }
+  /** 셀프 등록 저장 — 오직 본인(member.id)의 얼굴 특징값·동의 플래그(biometricConsent)만 갱신합니다. */
+  function saveSelfEnroll(memberId, descriptor) {
+    if (!$('#selfEnrollConsent').checked) return false;
+    if (!Array.isArray(descriptor) || descriptor.length !== 128) return false;
+    const m = state.members.find(function (x) { return x.id === memberId; });
+    if (!m) return false;
+    m.faceDescriptors = [descriptor.slice(0, 128)];
+    m.faceRegisteredAt = new Date().toISOString();
+    m.biometricConsent = true;
+    saveState();
+    syncOnMemberSaved(m);   // v2.0 규칙 그대로: 시트 연동 중이면 upsert_member 자동 전송
+    const nm = cleanName(m.name);
+    selfEnrollSetStatus(t('self_status_saved'), 'ok');
+    closeSelfEnroll({ registered: true });
+    toast(t('self_msg_success', { name: nm }), 'success');
+    return true;
+  }
+
+  /* =====================================================================
      11. 전역 키보드 · 이벤트 바인딩
      ===================================================================== */
   function handleEscape() {
     if (!$('#confirmDialog').hidden) { resolveConfirm(false); return; }
     if (!$('#payModal').hidden) { closePayModal(); return; }
+    if (!$('#selfEnrollModal').hidden) { closeSelfEnroll(); return; }
     if (!$('#faceRegModal').hidden) { closeFaceReg(); return; }
     if (!$('#pickerOverlay').hidden) { closePicker(); return; }
     if (!$('#extraOverlay').hidden) { $('#extraCancel').click(); return; }
@@ -3947,7 +4397,8 @@ body.no-mirror .cam-preview video{transform:none}
     if (e.key === 'Escape') { handleEscape(); return; }
     if (e.ctrlKey && e.shiftKey && !e.altKey && (e.code === 'KeyA' || String(e.key || '').toLowerCase() === 'a')) {
       e.preventDefault();
-      if ($('#adminModal').hidden) openAdmin();
+      // v2.6: 셀프 얼굴 등록 화면에서는 관리자 창을 열지 않습니다 (수련생 화면에서 관리자 접근 차단)
+      if ($('#adminModal').hidden && $('#selfEnrollModal').hidden) openAdmin();
       return;
     }
     if (!$('#adminModal').hidden && !$('#pinGate').hidden) {
@@ -4033,6 +4484,27 @@ body.no-mirror .cam-preview video{transform:none}
 
     // 결과 오버레이
     $('#resultOverlay').addEventListener('click', closeResultOverlay);
+    // v2.6: 출석 완료 화면의 '🙋 내 얼굴 등록하기' → 6.2초 자동 닫힘을 멈추고 셀프 등록 화면을 엽니다
+    $('#btnSelfEnroll').addEventListener('click', function (e) {
+      e.stopPropagation();
+      const ctx = selfEnrollCtx;
+      if (!ctx) return;
+      clearTimeout(resultTimer); resultTimer = null;   // 6.2초 자동 닫힘 정지
+      const bar = $('#resultTimerBar'); if (bar) bar.style.animation = 'none';
+      pendingFaceReturn = false;
+      openSelfEnroll(ctx.memberId);
+    });
+    $('#btnSelfEnrollClose').addEventListener('click', function () { closeSelfEnroll(); });
+    $('#btnSelfEnrollCancel').addEventListener('click', function () { closeSelfEnroll(); });
+    $('#btnSelfEnrollSave').addEventListener('click', function () { resetSelfEnrollIdle(); selfEnrollCapture(); });
+    $('#selfEnrollConsent').addEventListener('change', function () {
+      resetSelfEnrollIdle();
+      updateSelfEnrollUI();
+      if ($('#selfEnrollConsent').checked) selfEnrollSetMsg('');
+    });
+    // 셀프 등록 화면에서 무언가 누르면 30초 자동 닫힘 타이머를 처음부터 다시 셉니다
+    $('#selfEnrollModal').addEventListener('pointerdown', function () { resetSelfEnrollIdle(); });
+    $('#selfEnrollModal').addEventListener('keydown', function () { resetSelfEnrollIdle(); });
     $('#extraOk').addEventListener('click', function () {
       const ctx = closeExtraConfirm();
       if (ctx) completeCheckIn(ctx.member, ctx.method, '추가 출석');

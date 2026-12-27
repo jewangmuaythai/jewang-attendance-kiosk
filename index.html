@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#111317">
-<meta name="description" content="무에타이 제왕회관 0원 출석 키오스크 v2.6 — 수련생 셀프 얼굴 등록(출석 완료 화면의 🙋 내 얼굴 등록하기) + 얼굴 인식 풀스크린 메인 + 구석의 작은 번호 출석 보조 버튼(5개국어) + 출석 완료 회비 납부일·D-day 조용한 안내 카드 + 회비 납부 관리 + 구글 시트 실시간 연동 + 5개국어(KO·EN·TH·ZH·JA) 화면·내장 음성 + 원클릭 자동 연결(URL #해시) + 출석 완료 랜덤 응원 멘트 5종 + 얼굴 모델 내장(CDN 없이 동작)·카메라 선택(가상 카메라 자동 회피)·한국어 출석 완료 AI 음성 MP3 5종·화면 6.2초 자동 닫힘·언어 버튼=5개국어 출석 안내 음성.">
+<meta name="description" content="제왕회관 출석 관리 v2.6.1 — 수련생 셀프 얼굴 등록(출석 완료 화면의 🙋 내 얼굴 등록하기) + 얼굴 인식 풀스크린 메인 + 구석의 작은 번호 출석 보조 버튼(5개국어) + 출석 완료 회비 납부일·D-day 조용한 안내 카드 + 회비 납부 관리 + 구글 시트 실시간 연동 + 5개국어(KO·EN·TH·ZH·JA) 화면·내장 음성 + 원클릭 자동 연결(URL #해시) + 출석 완료 랜덤 응원 멘트 5종 + 얼굴 모델 내장(CDN 없이 동작)·카메라 선택(가상 카메라 자동 회피)·한국어 출석 완료 AI 음성 MP3 5종·화면 6.2초 자동 닫힘·언어 버튼=5개국어 출석 안내 음성.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>무에타이 제왕회관 출석 키오스크</title>
+<title>제왕회관 출석 관리</title>
 <!--
-  무에타이 제왕회관 출석 키오스크 v2.6
+  제왕회관 출석 관리 v2.6.1
   - 단일 HTML 파일 + 내장 얼굴 모델(vendor/ · models/) · 0원 (외부 서버 없음)
   - 이 기기 localStorage에 즉시 저장 + (설정 시) 관장님 구글 시트 「제왕회관 출석·회비부」로 실시간 동기화
     · 앱스 스크립트 웹 앱 URL + 비밀 동기화 토큰을 [관장님 관리 → 설정 → ☁️ 구글 시트 실시간 연동]에 넣으면 켜짐
@@ -80,6 +80,9 @@
              · 권한 제한: 오직 방금 출석한 본인(member.id)의 faceDescriptors·biometricConsent만 갱신합니다.
                다른 수련생 목록 · 회비 · 관리자 PIN · 설정에는 접근하지 않습니다. (시트 연동 중이면 upsert_member 자동 전송)
              · 관리자 화면의 '📷 얼굴 등록' / '얼굴 삭제'는 100% 그대로 유지합니다.
+  - v2.6.1 (명칭 변경 · 관장님 결정): 화면에 보이는 이름 '출석 키오스크' → '제왕회관 출석 관리'
+             · <title>·헤더 부제·하단 버전 표기·PWA manifest name/short_name·설정 안내 문구·백업 파일 이름만 변경
+             · 기능·로직·저장 키(localStorage)·시트 연동·음성·저장소 이름·GitHub Pages URL은 그대로(기존 데이터·북마크 유지)
   - 4자리 번호 출석은 파일을 그대로 열어도(file://) 바로 동작합니다.
   - 얼굴 인식은 https:// 주소에서 사이트에 함께 올린 face-api.min.js(vendor/)와 모델(models/)을 먼저 불러오고,
     실패하면 CDN(jsDelivr → unpkg)으로 넘어가 동작합니다. (v2.3까지는 CDN만 사용)
@@ -567,7 +570,7 @@ body.no-mirror .cam-preview video{transform:none}
       </span>
       <div class="brand-text">
         <div class="brand-name">무에타이 제왕회관</div>
-        <div class="brand-sub">출석 키오스크 · ATTENDANCE</div>
+        <div class="brand-sub">제왕회관 출석 관리 · ATTENDANCE</div>
       </div>
     </div>
     <div class="top-right">
@@ -648,7 +651,7 @@ body.no-mirror .cam-preview video{transform:none}
     </section>
   </main>
 
-  <footer class="footer-line">출석 키오스크 v2.6 · 🔒 이 기기·관장님 구글 시트에만 저장</footer>
+  <footer class="footer-line">제왕회관 출석 관리 v2.6.1 · 🔒 이 기기·관장님 구글 시트에만 저장</footer>
 </div>
 
 <!-- ============ 출석 결과 오버레이 ============ -->
@@ -841,7 +844,7 @@ body.no-mirror .cam-preview video{transform:none}
           <div class="set-grid">
             <div class="set-card sync-card" id="syncCard">
               <h4>☁️ 구글 시트 실시간 연동 <span class="sync-badge" id="syncBadge" data-kind="local">로컬 모드</span></h4>
-              <p class="small">관장님 구글 계정(emperormuaythai@gmail.com)의 시트 <b>「제왕회관 출석·회비부」</b>와 이 키오스크를 실시간으로 맞춥니다. 기록은 관장님 구글 드라이브 안에만 저장되고 비용은 <b>0원</b>입니다. 앱스 스크립트 붙여넣기·배포는 <b>README_설치안내.md</b>를 보세요. (URL·토큰을 비워 두면 예전처럼 이 기기에만 저장합니다)</p>
+              <p class="small">관장님 구글 계정(emperormuaythai@gmail.com)의 시트 <b>「제왕회관 출석·회비부」</b>와 이 출석 관리를 실시간으로 맞춥니다. 기록은 관장님 구글 드라이브 안에만 저장되고 비용은 <b>0원</b>입니다. 앱스 스크립트 붙여넣기·배포는 <b>README_설치안내.md</b>를 보세요. (URL·토큰을 비워 두면 예전처럼 이 기기에만 저장합니다)</p>
               <div class="sync-grid">
                 <label class="field"><span>웹 앱 URL (https://script.google.com/macros/s/.../exec)</span>
                   <input id="setSyncUrl" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" spellcheck="false">
@@ -1035,7 +1038,7 @@ body.no-mirror .cam-preview video{transform:none}
   /* =====================================================================
      0. 상수 · 유틸
      ===================================================================== */
-  const APP_VERSION = '2.6';   // v2.6: 수련생 셀프 얼굴 등록 (출석 완료 화면 → 🙋 내 얼굴 등록하기)
+  const APP_VERSION = '2.6.1';   // v2.6.1: 화면 명칭 '출석 키오스크' → '제왕회관 출석 관리' (v2.6 기능 그대로)
   const CODE_IDLE_RETURN_MS = 30000;   // v2.5: 번호 키패드에서 30초 입력이 없으면 얼굴 인식 메인으로 자동 복귀
   const STORAGE_KEY = 'jewang_attendance_kiosk_v1';
   const CAMERA_KEY = 'jewang_attendance_kiosk_camera';   // v2.4: 관장님이 고른 카메라 deviceId (이 기기에만)
@@ -4635,7 +4638,7 @@ body.no-mirror .cam-preview video{transform:none}
       toast('출석 기록 ' + state.attendance.length + '건을 CSV로 저장했어요.', 'success');
     });
     $('#btnJson').addEventListener('click', function () {
-      downloadText('제왕회관_출석키오스크_백업_' + todayKey() + '.json', buildBackupJson(), 'application/json;charset=utf-8');
+      downloadText('제왕회관_출석관리_백업_' + todayKey() + '.json', buildBackupJson(), 'application/json;charset=utf-8');
       toast('JSON 백업 파일을 저장했어요. 안전한 곳(드라이브·USB)에 보관해 주세요.', 'success');
     });
     $('#importJson').addEventListener('change', function (e) {
@@ -5466,8 +5469,8 @@ body.no-mirror .cam-preview video{transform:none}
       const markEl = document.getElementById('brandMark');
       const markUrl = (markEl && markEl.src) ? markEl.src : '';
       const manifest = {
-        name: '무에타이 제왕회관 출석 키오스크',
-        short_name: '제왕회관 출석',
+        name: '제왕회관 출석 관리',
+        short_name: '제왕 출석',
         lang: 'ko',
         start_url: location.href.split('#')[0],
         display: 'standalone',

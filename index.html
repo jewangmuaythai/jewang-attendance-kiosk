@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#111317">
-<meta name="description" content="무에타이 제왕회관 0원 출석 키오스크 v2.4.1 — 얼굴 인식 + 4자리 번호 출석 + 회비 납부 관리 + 구글 시트 실시간 연동 + 5개국어(KO·EN·TH·ZH·JA) 화면·내장 환영 음성 + 원클릭 자동 연결(URL #해시) + 출석 완료 랜덤 응원 멘트 5종 + 얼굴 모델 내장(CDN 없이 동작)·카메라 선택(가상 카메라 자동 회피)·한국어 출석 완료 AI 음성 MP3 5종·화면 6.2초 자동 닫힘·음성 끝 0.35초 여운·언어 버튼=5개국어 출석 안내 음성.">
+<meta name="description" content="무에타이 제왕회관 0원 출석 키오스크 v2.5 — 얼굴 인식 풀스크린 메인 + 구석의 작은 번호 출석 보조 버튼(5개국어) + 출석 완료 회비 납부일·D-day 조용한 안내 카드 + 회비 납부 관리 + 구글 시트 실시간 연동 + 5개국어(KO·EN·TH·ZH·JA) 화면·내장 음성 + 원클릭 자동 연결(URL #해시) + 출석 완료 랜덤 응원 멘트 5종 + 얼굴 모델 내장(CDN 없이 동작)·카메라 선택(가상 카메라 자동 회피)·한국어 출석 완료 AI 음성 MP3 5종·화면 6.2초 자동 닫힘·언어 버튼=5개국어 출석 안내 음성.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>무에타이 제왕회관 출석 키오스크</title>
 <!--
-  무에타이 제왕회관 출석 키오스크 v2.4.1
+  무에타이 제왕회관 출석 키오스크 v2.5
   - 단일 HTML 파일 + 내장 얼굴 모델(vendor/ · models/) · 0원 (외부 서버 없음)
   - 이 기기 localStorage에 즉시 저장 + (설정 시) 관장님 구글 시트 「제왕회관 출석·회비부」로 실시간 동기화
     · 앱스 스크립트 웹 앱 URL + 비밀 동기화 토큰을 [관장님 관리 → 설정 → ☁️ 구글 시트 실시간 연동]에 넣으면 켜짐
@@ -54,6 +54,20 @@
              · 🔊 언어 버튼(한국어·EN·ไทย·中文·日本語)을 누르면 그 나라 말 '출석 안내' MP3(audio/guide_{lang}.mp3)를 재생
                — "출석 완료되었습니다!"(audio/checkin_*.mp3)는 오직 실제 출석이 완료된 순간에만 재생
                (v2.1~v2.4에서는 언어 버튼을 누를 때 출석 완료 음성(checkin_*.mp3)이 미리 들려 출석으로 오해될 수 있었음 → 안내 음성으로 교체)
+  - v2.5 개편 (관장님 확정 설계): 얼굴 인식 풀스크린 메인 + 작은 번호 출석 + 회비 납부일 D-day 안내
+             · 상단 반반 탭(얼굴 인식 출석 / 4자리 번호 출석)을 없애고, 첫 화면(기본 모드)은 얼굴 인식 카메라가
+               화면 중앙을 큼직하게 채우는 풀스크린 키오스크 화면으로 만듭니다. (헤더 골드 마크·제왕회관·시계·언어 버튼 5개는 그대로)
+             · 얼굴 화면 오른쪽 아래 구석의 자그마한 '🔢 번호로 출석' 보조 버튼(5개국어)을 눌렀을 때만 4자리 키패드가 열립니다.
+               · 키패드 화면 위 '← 얼굴 인식으로 돌아가기' 버튼으로 언제든 얼굴 화면으로 복귀
+               · 키패드 출석 완료(결과 화면이 닫힘) 또는 입력 없음 30초(CODE_IDLE_RETURN_MS) → 얼굴 인식 메인 화면으로 자동 복귀
+               · 단, 얼굴 인식 실패(파일로 열기·http·카메라 권한 거부·카메라 없음·모델 불러오기 실패·등록 얼굴 없음) 상태에서는
+                 자동 복귀하지 않아 4자리 번호 화면을 편하게 쓸 수 있습니다.
+             · 출석 완료 초록 화면: 작게 지나가던 회비 날짜 배지를 '회비 납부일 · D-day' 조용한 안내 카드로 키움
+               · 7일 초과 → 민트/그린  |  1~7일 남음 · 오늘(D-0) → 골드/앰버  |  지남 → 부드러운 코랄/앰버
+               · 예) 💳 다음 회비 납부일 2027-01-15 · D-19 (19일 남음) / 💳 오늘이 회비 납부일이에요 (2026-12-27)
+                    💳 회비 납부일이 3일 지났어요 · 관장님께 문의해 주세요  (거친 '미납' 대신 완곡한 문구)
+               · payDate(다음 납부일)가 없고 회원권 만료일만 있어도 같은 D-day 카드로 안내 · 5개국어(KO·EN·TH·ZH·JA)
+               · 금액(원)·'미납'은 화면과 음성 어디에도 나오지 않습니다.
   - 4자리 번호 출석은 파일을 그대로 열어도(file://) 바로 동작합니다.
   - 얼굴 인식은 https:// 주소에서 사이트에 함께 올린 face-api.min.js(vendor/)와 모델(models/)을 먼저 불러오고,
     실패하면 CDN(jsDelivr → unpkg)으로 넘어가 동작합니다. (v2.3까지는 CDN만 사용)
@@ -110,32 +124,38 @@ input,select,textarea{font-family:inherit}
 #clockDate{font-size:clamp(10px,1.5vh,13px);color:var(--dim);margin-top:2px;white-space:nowrap}
 
 .kiosk{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding:clamp(8px,1.5vh,16px) clamp(10px,2vw,24px) 4px;gap:clamp(7px,1.3vh,14px);width:100%;max-width:1500px;margin:0 auto}
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:0 0 auto}
-.tab{min-height:60px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--dim);
-  font-weight:800;font-size:clamp(.95rem,2.2vh,1.3rem);display:flex;align-items:center;justify-content:center;gap:8px;
-  padding:8px 6px;transition:border-color .15s,background .15s,color .15s;white-space:nowrap;overflow:hidden}
-.tab.active{background:linear-gradient(180deg,#2b2415,#1c1810);border-color:var(--gold);color:var(--gold2);box-shadow:inset 0 -4px 0 rgba(212,168,75,.35)}
-.tab.highlight{animation:tabPulse 1.15s ease-in-out infinite}
-@keyframes tabPulse{0%,100%{box-shadow:0 0 0 0 rgba(212,168,75,0)}50%{box-shadow:0 0 0 6px rgba(212,168,75,.3);border-color:var(--gold2);color:var(--gold2);background:#2b2415}}
+/* v2.5: 반반 탭 제거 → 얼굴 인식 풀스크린 메인의 구석에 두는 작은 '번호로 출석' 보조 버튼 */
+.code-entry{position:absolute;right:clamp(10px,1.6vw,18px);bottom:clamp(10px,1.6vw,18px);z-index:4;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:48px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(10,12,15,.62);color:#cfd5df;
+  font-weight:800;font-size:clamp(.82rem,1.7vh,.98rem);letter-spacing:.01em;opacity:.82;backdrop-filter:blur(4px);
+  transition:opacity .15s,border-color .15s,background .15s,color .15s;touch-action:manipulation;white-space:nowrap}
+.code-entry:hover{opacity:1}
+.code-entry:active{transform:translateY(1px);opacity:1}
+.code-entry.highlight{opacity:1;color:var(--gold2);border-color:var(--gold);background:rgba(43,36,21,.9);animation:codePulse 1.15s ease-in-out infinite}
+@keyframes codePulse{0%,100%{box-shadow:0 0 0 0 rgba(212,168,75,0)}50%{box-shadow:0 0 0 6px rgba(212,168,75,.35)}}
 .fallback-note{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#211b0e;border:1px solid var(--gold-dim);color:#f1d79a;border-radius:12px;padding:6px 6px 6px 12px;font-size:clamp(.8rem,1.7vh,.96rem);flex:0 0 auto;line-height:1.4}
 .fallback-note button{width:56px;height:56px;flex:0 0 auto;background:transparent;border:none;color:#f1d79a;font-size:1.15rem;border-radius:10px}
 .panel{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 
 /* ================= FACE PANEL ================= */
-#panel-face{align-items:center;justify-content:flex-start;gap:clamp(7px,1.4vh,13px);overflow-y:auto;overflow-x:hidden}
-.stage{position:relative;flex:1 1 auto;min-height:200px;width:100%;max-width:min(100%,760px);border-radius:24px;overflow:hidden;background:#07080a;border:2px solid var(--line);margin-top:auto}
+/* v2.5: 얼굴 인식 카메라가 화면 중앙을 큼직하게 채우는 풀스크린 메인 화면 */
+#panel-face{align-items:stretch;justify-content:flex-start;gap:clamp(6px,1.1vh,10px);overflow:hidden;position:relative}
+.stage{position:relative;flex:1 1 auto;min-height:220px;width:100%;max-width:none;border-radius:26px;overflow:hidden;background:#07080a;border:2px solid var(--line);margin:0;
+  box-shadow:inset 0 0 0 1px rgba(212,168,75,.14),0 18px 60px rgba(0,0,0,.45)}
+.stage.has-video{border-color:#3a4352}
 .stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
 body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
 .stage-placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--dim2);font-size:.95rem;font-weight:700}
 .stage-placeholder b{font-size:2.4rem;opacity:.55}
 .stage.has-video .stage-placeholder,.reg-stage.has-video .stage-placeholder{display:none}
-.oval{position:absolute;left:50%;top:48%;width:56%;aspect-ratio:3/4;transform:translate(-50%,-50%);
+.oval{position:absolute;left:50%;top:48%;width:64%;aspect-ratio:3/4;transform:translate(-50%,-50%);
   border:4px dashed rgba(212,168,75,.9);border-radius:50%;box-shadow:0 0 0 9999px rgba(6,8,10,.5);
   transition:border-color .15s,box-shadow .15s;pointer-events:none}
+@media (min-aspect-ratio:1/1){.oval{width:auto;height:86%}}
 .stage.detected .oval{border:4px solid var(--emerald2);box-shadow:0 0 0 9999px rgba(6,8,10,.32),0 0 30px rgba(47,208,142,.4)}
-.status-pill{position:absolute;top:10px;left:50%;transform:translateX(-50%);max-width:95%;display:flex;align-items:center;gap:8px;
-  padding:8px 16px;border-radius:999px;background:rgba(10,12,15,.84);border:1px solid var(--line2);
-  font-weight:800;font-size:clamp(.86rem,1.9vh,1.08rem);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:2}
+.status-pill{position:absolute;top:clamp(10px,1.8vh,16px);left:50%;transform:translateX(-50%);max-width:92%;display:flex;align-items:center;gap:9px;
+  padding:9px 20px;border-radius:999px;background:rgba(10,12,15,.82);border:1px solid var(--line2);
+  font-weight:800;font-size:clamp(.95rem,2.15vh,1.24rem);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:2;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 .status-pill .dot{width:10px;height:10px;border-radius:50%;background:var(--gold);flex:0 0 auto}
 .status-pill[data-kind="busy"] .dot{animation:blink 1s infinite}
 .status-pill[data-kind="ok"] .dot{background:var(--emerald2);box-shadow:0 0 8px var(--emerald2)}
@@ -143,10 +163,10 @@ body.no-mirror .stage video,body.no-mirror .reg-stage video{transform:none}
 .status-pill[data-kind="err"] .dot{background:var(--red)}
 .status-pill[data-kind="done"] .dot{background:var(--gold2)}
 @keyframes blink{50%{opacity:.3}}
-.face-message{width:100%;max-width:760px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 15px;font-size:clamp(.88rem,1.85vh,1.02rem);color:#d9d5cb;flex:0 0 auto}
+.face-message{width:100%;max-width:none;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 15px;font-size:clamp(.88rem,1.85vh,1.02rem);color:#d9d5cb;flex:0 0 auto}
 .fm-title{font-weight:900;color:var(--gold2);margin-bottom:1px}
 .face-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;flex:0 0 auto}
-.face-foot{font-size:clamp(.8rem,1.7vh,.95rem);color:var(--dim);text-align:center;margin-bottom:auto}
+.face-foot{font-size:clamp(.76rem,1.55vh,.9rem);color:var(--dim);text-align:center;flex:0 0 auto;line-height:1.35}
 .face-foot b{color:var(--gold2)}
 .face-cam-switch{display:flex;align-items:center;justify-content:center;gap:8px;flex:0 0 auto;font-size:clamp(.78rem,1.6vh,.92rem);color:var(--dim);font-weight:700}
 .face-cam-switch select{max-width:min(70vw,320px);min-height:44px;padding:4px 10px;border-radius:10px;border:1px solid var(--line2);background:#0e1116;color:var(--text);font-size:.9rem}
@@ -175,6 +195,10 @@ body.no-mirror .cam-preview video{transform:none}
 
 /* ================= CODE KEYPAD PANEL ================= */
 #panel-code{min-height:0}
+/* v2.5: 번호 출석 화면 상단의 '← 얼굴 인식으로 돌아가기' + 자동 복귀 안내 */
+.code-topbar{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;flex:0 0 auto;width:100%;margin-bottom:2px}
+.btn.code-back{min-height:48px;padding:0 16px;font-size:clamp(.86rem,1.8vh,.98rem);border-radius:999px;background:rgba(21,26,33,.85);color:#cfd5df}
+.code-idle-note{font-size:clamp(.74rem,1.5vh,.86rem);color:var(--dim2);font-weight:700}
 .code-layout{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:clamp(9px,1.9vh,22px);width:100%;overflow-y:auto;overflow-x:hidden}
 .code-display{display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1.2vh,12px);text-align:center;margin-top:auto;flex:0 0 auto}
 .code-title{font-size:clamp(1rem,2.4vh,1.3rem);font-weight:800;color:var(--gold2)}
@@ -213,8 +237,7 @@ body.no-mirror .cam-preview video{transform:none}
   #clockDate{display:none}
   #clockTime{font-size:1.05rem}
   .top-right{gap:6px}
-  .tabs{gap:8px}
-  .tab{font-size:.9rem;min-height:60px;gap:4px;padding:6px 4px}
+  .code-entry{min-height:44px;padding:0 13px;font-size:.8rem}
   .footer-line{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
 @media (max-height:520px){
@@ -223,7 +246,8 @@ body.no-mirror .cam-preview video{transform:none}
   .topbar{padding:4px 12px}
   .brand-mark-wrap{width:50px;height:50px}
   .brand-mark{height:40px}
-  .tab{min-height:52px}
+  .code-entry{min-height:40px;padding:0 12px;font-size:.76rem}
+  .face-foot{display:none}
   .footer-line{display:none}
   .keypad button{min-height:52px}
 }
@@ -390,6 +414,14 @@ body.no-mirror .cam-preview video{transform:none}
 .result-badge{font-size:clamp(.86rem,2vh,1.02rem);font-weight:900;padding:8px 16px;border-radius:999px;background:#3a2c0d;border:1px solid var(--amber);color:#ffd479;max-width:100%}
 .result-badge.danger{background:#3f1616;border-color:#c75050;color:#ffc0c0}
 .result-badge.warn{background:#3a2c0d;border-color:var(--amber);color:#ffd479}
+/* v2.5: 출석 완료 화면의 회비 납부일 · D-day 조용한 안내 카드 (금액·'미납' 없음) */
+.result-fee{display:flex;flex-direction:column;align-items:center;gap:3px;max-width:100%;padding:clamp(9px,1.6vh,13px) clamp(14px,2.6vw,24px);border-radius:18px;
+  border:1.5px solid rgba(255,255,255,.16);background:rgba(0,0,0,.26);font-weight:900;line-height:1.35;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
+.result-fee-main{font-size:clamp(1.02rem,2.5vh,1.32rem);letter-spacing:-.005em;font-variant-numeric:tabular-nums}
+.result-fee-sub{font-size:clamp(.78rem,1.65vh,.9rem);font-weight:700;opacity:.82}
+.result-fee[data-state="far"]{background:linear-gradient(180deg,rgba(47,208,142,.22),rgba(47,208,142,.08));border-color:rgba(110,231,183,.62);color:#d3f9e8}
+.result-fee[data-state="soon"],.result-fee[data-state="today"]{background:linear-gradient(180deg,rgba(240,178,50,.28),rgba(240,178,50,.10));border-color:rgba(240,199,106,.78);color:#ffe6a8}
+.result-fee[data-state="overdue"]{background:linear-gradient(180deg,rgba(240,140,110,.26),rgba(240,140,110,.10));border-color:rgba(255,165,135,.72);color:#ffd6c8}
 .result-method{font-size:clamp(.84rem,1.9vh,.98rem);color:#c9dad3;font-weight:700}
 .result-hint{font-size:.78rem;color:rgba(255,255,255,.5);margin-top:2px}
 .result-timer{position:absolute;left:0;right:0;bottom:0;height:6px;background:rgba(255,255,255,.1)}
@@ -444,7 +476,6 @@ body.no-mirror .cam-preview video{transform:none}
 .fee-hist-amt{font-weight:900;color:var(--gold2);font-variant-numeric:tabular-nums}
 .fee-hist-memo{color:var(--dim2);font-size:.82rem}
 .fee-hist-row .fee-del{margin-left:auto}
-.result-fee{font-size:clamp(.76rem,1.7vh,.88rem);font-weight:700;color:#cfe9dd;background:rgba(0,0,0,.24);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:5px 12px;max-width:100%}
 #payModal{z-index:950}
 .modal-card.pay-card{width:min(560px,100%)}
 .pay-info{font-size:.86rem;color:var(--dim);background:#151920;border:1px dashed var(--line2);border-radius:12px;padding:8px 12px;margin-bottom:10px}
@@ -518,10 +549,7 @@ body.no-mirror .cam-preview video{transform:none}
   </header>
 
   <main class="kiosk">
-    <div class="tabs" role="tablist">
-      <button type="button" class="tab" id="tabFace" data-tab="face" role="tab" aria-selected="false">📷 얼굴 인식 출석</button>
-      <button type="button" class="tab active" id="tabCode" data-tab="code" role="tab" aria-selected="true">🔢 4자리 번호 출석</button>
-    </div>
+    <!-- v2.5: 상단 반반 탭 제거 — 얼굴 인식 카메라가 화면 중앙을 채우는 풀스크린 메인 -->
     <div class="lang-bar" id="langBar" role="group" aria-label="언어 선택">
       <button type="button" class="lang-pill active" data-lang="ko" aria-pressed="true">한국어</button>
       <button type="button" class="lang-pill" data-lang="en" aria-pressed="false">EN</button>
@@ -535,13 +563,14 @@ body.no-mirror .cam-preview video{transform:none}
       <button type="button" id="fallbackNoteClose" aria-label="안내 닫기">✕</button>
     </div>
 
-    <!-- 얼굴 인식 패널 -->
-    <section class="panel" id="panel-face" hidden>
+    <!-- 얼굴 인식 패널 (v2.5: 기본 메인 · 풀스크린) -->
+    <section class="panel" id="panel-face">
       <div class="stage" id="faceStage">
         <video id="kioskVideo" autoplay playsinline muted></video>
         <div class="stage-placeholder" id="stagePlaceholder"><b>📷</b><span id="stagePlaceholderText">카메라 화면</span></div>
         <div class="oval" id="faceOval"></div>
         <div class="status-pill" id="faceStatus" data-kind="busy"><span class="dot"></span><span id="faceStatusText">카메라 준비</span></div>
+        <button type="button" class="code-entry" id="btnCodeMode" aria-label="번호로 출석">🔢 번호로 출석</button>
       </div>
       <div class="face-message" id="faceMessage" hidden></div>
       <div class="face-actions">
@@ -552,12 +581,16 @@ body.no-mirror .cam-preview video{transform:none}
         <label for="faceCamSelect">📷 카메라</label>
         <select id="faceCamSelect" aria-label="카메라 선택"></select>
       </div>
-      <div class="face-foot" id="faceFoot">얼굴이 잘 안 되면 <b>🔢 4자리 번호 출석</b>을 눌러 주세요.</div>
+      <div class="face-foot" id="faceFoot">얼굴이 잘 안 되면 오른쪽 아래 <b>🔢 번호로 출석</b>을 눌러 주세요.</div>
       <div class="face-diag" id="faceDiag" hidden></div>
     </section>
 
-    <!-- 4자리 번호 패널 -->
-    <section class="panel" id="panel-code">
+    <!-- 4자리 번호 패널 (v2.5: 얼굴 화면의 '번호로 출석'을 눌렀을 때만 열림) -->
+    <section class="panel" id="panel-code" hidden>
+      <div class="code-topbar">
+        <button type="button" class="btn ghost code-back" id="btnBackToFace">← 얼굴 인식으로 돌아가기</button>
+        <span class="code-idle-note" id="codeIdleNote">잠시 입력이 없으면 얼굴 인식 화면으로 돌아갑니다</span>
+      </div>
       <div class="code-layout">
         <div class="code-display">
           <div class="code-title" id="codeTitle">휴대폰 뒷자리 4자리를 눌러 주세요</div>
@@ -584,7 +617,7 @@ body.no-mirror .cam-preview video{transform:none}
     </section>
   </main>
 
-  <footer class="footer-line">출석 키오스크 v2.4.1 · 🔒 이 기기·관장님 구글 시트에만 저장</footer>
+  <footer class="footer-line">출석 키오스크 v2.5 · 🔒 이 기기·관장님 구글 시트에만 저장</footer>
 </div>
 
 <!-- ============ 출석 결과 오버레이 ============ -->
@@ -602,7 +635,10 @@ body.no-mirror .cam-preview video{transform:none}
       <div class="stat" id="resultDaysWrap"><div class="stat-num" id="resultDays">-</div><div class="stat-label" id="resultDaysLabel">만료까지</div></div>
     </div>
     <div class="result-badge" id="resultBadge" hidden></div>
-    <div class="result-fee" id="resultFee" hidden></div>
+    <div class="result-fee" id="resultFee" hidden>
+      <div class="result-fee-main" id="resultFeeMain"></div>
+      <div class="result-fee-sub" id="resultFeeSub" hidden></div>
+    </div>
     <div class="result-method" id="resultMethod"></div>
     <div class="result-hint" id="resultHint">화면을 누르면 닫힙니다 · 잠시 뒤 자동으로 닫혀요</div>
     <div class="result-timer"><i id="resultTimerBar"></i></div>
@@ -930,7 +966,8 @@ body.no-mirror .cam-preview video{transform:none}
   /* =====================================================================
      0. 상수 · 유틸
      ===================================================================== */
-  const APP_VERSION = '2.4.1';   // v2.4.1: 화면·음성 타이밍 여유 패치
+  const APP_VERSION = '2.5';   // v2.5: 얼굴 풀스크린 메인 · 작은 번호 출석 보조 버튼 · 회비 납부일 D-day 카드
+  const CODE_IDLE_RETURN_MS = 30000;   // v2.5: 번호 키패드에서 30초 입력이 없으면 얼굴 인식 메인으로 자동 복귀
   const STORAGE_KEY = 'jewang_attendance_kiosk_v1';
   const CAMERA_KEY = 'jewang_attendance_kiosk_camera';   // v2.4: 관장님이 고른 카메라 deviceId (이 기기에만)
   // v2.4: 1순위 = 이 사이트에 함께 올린 파일(CDN 없이도 동작), 실패 시 CDN으로 폴백
@@ -988,7 +1025,10 @@ body.no-mirror .cam-preview video{transform:none}
       status_unavailable: '얼굴 인식 사용 불가',
       btn_retry: '🔄 다시 시도',
       btn_to_code: '🔢 4자리 번호로 출석하기',
-      face_foot: '얼굴이 잘 안 되면 <b>🔢 4자리 번호 출석</b>을 눌러 주세요.',
+      btn_code_mode: '🔢 번호로 출석',
+      code_back: '← 얼굴 인식으로 돌아가기',
+      code_idle_note: '잠시 입력이 없으면 얼굴 인식 화면으로 돌아갑니다',
+      face_foot: '얼굴이 잘 안 되면 오른쪽 아래 <b>🔢 번호로 출석</b>을 눌러 주세요.',
       'fb_file': '파일로 열어서 카메라를 쓸 수 없어요 · 4자리 번호로 출석됩니다 (얼굴 인식은 https 주소에서)',
       'fb_insecure': '이 주소(http)에서는 카메라를 쓸 수 없어요. 4자리 번호로 출석됩니다. (https 주소에서 얼굴 인식이 켜져요)',
       'fb_nocamapi': '이 브라우저에서는 카메라를 쓸 수 없어요. 4자리 번호로 출석됩니다.',
@@ -1036,6 +1076,12 @@ body.no-mirror .cam-preview video{transform:none}
       badge_cooldown: '⏱ {n}분 안에 다시 찍으면 출석이 두 번 기록되지 않아요',
       fee_note_next: '다음 회비 납부일 {next}',
       fee_note_expiry: '회원권 만료일 {expiry}',
+      dday_pay_upcoming: '💳 다음 회비 납부일 {date} · D-{n} ({left})',
+      dday_pay_today: '💳 오늘이 회비 납부일이에요 ({date})',
+      dday_pay_overdue: '💳 회비 납부일이 {ago} 지났어요 · 관장님께 문의해 주세요',
+      dday_exp_upcoming: '💳 회원권 만료일 {date} · D-{n} ({left})',
+      dday_exp_today: '💳 오늘이 회원권 만료일이에요 ({date})',
+      dday_exp_overdue: '💳 회원권 만료일이 {ago} 지났어요 · 관장님께 문의해 주세요',
       res_method_face: '📷 얼굴 인식 출석',
       res_method_code: '🔢 4자리 번호 출석',
       res_method_manual: '✍️ 수동 출석',
@@ -1075,7 +1121,10 @@ body.no-mirror .cam-preview video{transform:none}
       status_unavailable: 'Face recognition unavailable',
       btn_retry: '🔄 Try Again',
       btn_to_code: '🔢 Check in with 4-digit number',
-      face_foot: 'If face recognition doesn\'t work, tap <b>🔢 4-Digit Check-In</b>.',
+      btn_code_mode: '🔢 Enter number',
+      code_back: '← Back to face check-in',
+      code_idle_note: 'Returns to face check-in after 30 seconds of no input',
+      face_foot: 'If face check-in isn\'t working, tap <b>🔢 Enter number</b> at the bottom right.',
       'fb_file': 'Opened as a file, so the camera is unavailable · Use the 4-digit number (face recognition needs an https address)',
       'fb_insecure': 'The camera can\'t be used on this (http) address. Use the 4-digit number. (Face recognition works on https.)',
       'fb_nocamapi': 'This browser can\'t use the camera. Use the 4-digit number.',
@@ -1123,6 +1172,12 @@ body.no-mirror .cam-preview video{transform:none}
       badge_cooldown: '⏱ Check-ins within {n} minutes are only recorded once',
       fee_note_next: 'Next fee due {next}',
       fee_note_expiry: 'Membership expires {expiry}',
+      dday_pay_upcoming: '💳 Next fee due {date} · D-{n} ({left})',
+      dday_pay_today: '💳 Your fee is due today ({date})',
+      dday_pay_overdue: '💳 Fee was due {ago} ago · Please ask the instructor',
+      dday_exp_upcoming: '💳 Membership expires {date} · D-{n} ({left})',
+      dday_exp_today: '💳 Your membership expires today ({date})',
+      dday_exp_overdue: '💳 Membership expired {ago} ago · Please ask the instructor',
       res_method_face: '📷 Face recognition',
       res_method_code: '🔢 4-digit number',
       res_method_manual: '✍️ Manual',
@@ -1162,7 +1217,10 @@ body.no-mirror .cam-preview video{transform:none}
       status_unavailable: 'ไม่สามารถใช้การจดจำใบหน้าได้',
       btn_retry: '🔄 ลองอีกครั้ง',
       btn_to_code: '🔢 เช็กอินด้วยเลข 4 หลัก',
-      face_foot: 'ถ้าสแกนใบหน้าไม่สะดวก กด <b>🔢 เช็กอินด้วยเลข 4 หลัก</b>',
+      btn_code_mode: '🔢 กรอกหมายเลข',
+      code_back: '← กลับไปสแกนใบหน้า',
+      code_idle_note: 'หากไม่มีการกดภายใน 30 วินาที ระบบจะกลับไปหน้าสแกนใบหน้า',
+      face_foot: 'ถ้าสแกนใบหน้าไม่สะดวก กด <b>🔢 กรอกหมายเลข</b> ที่มุมขวาล่าง',
       'fb_file': 'เปิดเป็นไฟล์จึงใช้กล้องไม่ได้ · ใช้เลข 4 หลักเช็กอินได้ (การสแกนใบหน้าต้องเปิดผ่าน https)',
       'fb_insecure': 'ที่อยู่ http นี้ใช้กล้องไม่ได้ ใช้เลข 4 หลักเช็กอินได้ (การสแกนใบหน้าใช้ได้ที่ https)',
       'fb_nocamapi': 'เบราว์เซอร์นี้ใช้กล้องไม่ได้ ใช้เลข 4 หลักเช็กอินได้',
@@ -1210,6 +1268,12 @@ body.no-mirror .cam-preview video{transform:none}
       badge_cooldown: '⏱ เช็กอินซ้ำภายใน {n} นาทีจะบันทึกเพียงครั้งเดียว',
       fee_note_next: 'วันชำระค่าสมาชิกครั้งถัดไป {next}',
       fee_note_expiry: 'วันหมดอายุสมาชิก {expiry}',
+      dday_pay_upcoming: '💳 วันชำระค่าสมาชิกครั้งถัดไป {date} · D-{n} ({left})',
+      dday_pay_today: '💳 วันนี้เป็นวันชำระค่าสมาชิก ({date})',
+      dday_pay_overdue: '💳 เลยวันชำระค่าสมาชิกมาแล้ว {ago} · กรุณาสอบถามผู้สอน',
+      dday_exp_upcoming: '💳 วันหมดอายุสมาชิก {date} · D-{n} ({left})',
+      dday_exp_today: '💳 สมาชิกหมดอายุวันนี้ ({date})',
+      dday_exp_overdue: '💳 สมาชิกหมดอายุแล้ว {ago} · กรุณาสอบถามผู้สอน',
       res_method_face: '📷 สแกนใบหน้า',
       res_method_code: '🔢 เลข 4 หลัก',
       res_method_manual: '✍️ บันทึกเอง',
@@ -1249,7 +1313,10 @@ body.no-mirror .cam-preview video{transform:none}
       status_unavailable: '無法使用人臉辨識',
       btn_retry: '🔄 重試',
       btn_to_code: '🔢 改用4位數號碼簽到',
-      face_foot: '人臉辨識不順利時，請按 <b>🔢 4位數號碼簽到</b>。',
+      btn_code_mode: '🔢 用號碼簽到',
+      code_back: '← 返回人臉簽到',
+      code_idle_note: '30 秒內無操作將自動返回人臉簽到畫面',
+      face_foot: '人臉辨識不順利時，請按右下角的 <b>🔢 用號碼簽到</b>。',
       'fb_file': '目前以檔案開啟，無法使用相機 · 請用4位數號碼簽到（人臉辨識需使用 https 網址）',
       'fb_insecure': '此 http 網址無法使用相機。請用4位數號碼簽到。（人臉辨識需 https 網址）',
       'fb_nocamapi': '此瀏覽器無法使用相機。請用4位數號碼簽到。',
@@ -1297,6 +1364,12 @@ body.no-mirror .cam-preview video{transform:none}
       badge_cooldown: '⏱ {n} 分鐘內重複簽到只會記錄一次',
       fee_note_next: '下次繳費日 {next}',
       fee_note_expiry: '會員到期日 {expiry}',
+      dday_pay_upcoming: '💳 下次繳費日 {date} · D-{n} ({left})',
+      dday_pay_today: '💳 今天是繳費日 ({date})',
+      dday_pay_overdue: '💳 已超過繳費日 {ago} · 請洽詢教練',
+      dday_exp_upcoming: '💳 會員到期日 {date} · D-{n} ({left})',
+      dday_exp_today: '💳 會員資格今日到期 ({date})',
+      dday_exp_overdue: '💳 已超過會員到期日 {ago} · 請洽詢教練',
       res_method_face: '📷 人臉辨識',
       res_method_code: '🔢 4位數號碼',
       res_method_manual: '✍️ 手動',
@@ -1336,7 +1409,10 @@ body.no-mirror .cam-preview video{transform:none}
       status_unavailable: '顔認証は利用できません',
       btn_retry: '🔄 再試行',
       btn_to_code: '🔢 4桁番号でチェックイン',
-      face_foot: '顔認証がうまくいかないときは <b>🔢 4桁番号でチェックイン</b> を押してください。',
+      btn_code_mode: '🔢 番号でチェックイン',
+      code_back: '← 顔認証に戻る',
+      code_idle_note: '30秒間操作がないと顔認証画面に戻ります',
+      face_foot: '顔認証がうまくいかないときは、右下の <b>🔢 番号でチェックイン</b> を押してください。',
       'fb_file': 'ファイルとして開いているためカメラは使えません · 4桁番号でチェックインできます（顔認証は https アドレスで）',
       'fb_insecure': 'この http アドレスではカメラを使えません。4桁番号でチェックインしてください。（顔認証は https で有効）',
       'fb_nocamapi': 'このブラウザではカメラを使えません。4桁番号でチェックインしてください。',
@@ -1384,6 +1460,12 @@ body.no-mirror .cam-preview video{transform:none}
       badge_cooldown: '⏱ {n} 分以内の再チェックインは1回だけ記録されます',
       fee_note_next: '次回のお支払い日 {next}',
       fee_note_expiry: '有効期限 {expiry}',
+      dday_pay_upcoming: '💳 次回のお支払い日 {date} · D-{n}（{left}）',
+      dday_pay_today: '💳 本日が会費のお支払い日です（{date}）',
+      dday_pay_overdue: '💳 お支払い日から {ago} 過ぎています · 先生にご確認ください',
+      dday_exp_upcoming: '💳 有効期限 {date} · D-{n}（{left}）',
+      dday_exp_today: '💳 本日で有効期限が切れます（{date}）',
+      dday_exp_overdue: '💳 有効期限から {ago} 過ぎています · 先生にご確認ください',
       res_method_face: '📷 顔認証',
       res_method_code: '🔢 4桁番号',
       res_method_manual: '✍️ 手動',
@@ -1444,8 +1526,9 @@ body.no-mirror .cam-preview video{transform:none}
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     const set = function (sel, txt) { const el = $(sel); if (el) el.textContent = txt; };
-    set('#tabFace', t('tab_face'));
-    set('#tabCode', t('tab_code'));
+    set('#btnCodeMode', t('btn_code_mode'));
+    set('#btnBackToFace', t('code_back'));
+    set('#codeIdleNote', t('code_idle_note'));
     set('#codeTitle', t('code_title'));
     set('#keyDel', t('key_del'));
     set('#keyOk', t('key_ok'));
@@ -1563,6 +1646,21 @@ body.no-mirror .cam-preview video{transform:none}
     const d = parseDateKey(dateStr);
     if (!d) return dateStr || '';
     return d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + WEEK_KR[d.getDay()] + ')';
+  }
+  /* v2.5: 회비 납부일 D-day 카드 문구 도우미 — "19일 남음" · "3일" 같은 수량 표현을 언어별로 자연스럽게 */
+  function daysLeftPhrase(n) {
+    if (uiLang === 'en') return n + (n === 1 ? ' day left' : ' days left');
+    if (uiLang === 'th') return 'อีก ' + n + ' วัน';
+    if (uiLang === 'zh') return '剩餘 ' + n + ' 天';
+    if (uiLang === 'ja') return 'あと ' + n + '日';
+    return n + '일 남음';
+  }
+  function daysAgoPhrase(n) {
+    if (uiLang === 'en') return n + (n === 1 ? ' day' : ' days');
+    if (uiLang === 'th') return n + ' วัน';
+    if (uiLang === 'zh') return n + ' 天';
+    if (uiLang === 'ja') return n + '日';
+    return n + '일';
   }
   function cleanName(name) { return String(name || '').replace(/\s*\(\s*샘플\s*\)\s*/g, '').trim(); }
   function roundDescriptor(arr) {
@@ -2013,7 +2111,7 @@ body.no-mirror .cam-preview video{transform:none}
   }
 
   /* =====================================================================
-     5. 얼굴 인식 엔진 (face-api.js CDN · 실패 시 4자리 번호로 자동 전환)
+     5. 얼굴 인식 엔진 (face-api.js 내장 우선 · CDN 폴백 · 실패 시 구석의 '번호로 출석' 버튼으로 안내)
      ===================================================================== */
   let faceLibSource = null;
   const face = {
@@ -2028,6 +2126,7 @@ body.no-mirror .cam-preview video{transform:none}
     statusText: '카메라 준비',
     detected: false,
     failReason: null,
+    ready: false,          // v2.5: 얼굴 인식이 정상 동작 중인지 (실패 상태에서는 번호 화면 자동 복귀 안 함)
     suppress: {},
     keepDoneUntil: 0,
     backend: 'webgl',      // v2.4: webgl → cpu 폴백 시 'cpu'
@@ -2335,8 +2434,9 @@ body.no-mirror .cam-preview video{transform:none}
     setFaceDetected(false);
     // 등록된 얼굴 없음(no-faces)은 수련생 화면 위쪽 노란 배너 없이 얼굴 탭 안 안내(faceMessage)로만 보여 줍니다.
     if (reason === 'no-faces') hideFallbackNote(); else showFallbackNote(reason);
+    face.ready = false;   // v2.5: 실패 상태 → 번호 화면 자동 복귀 안 함
     highlightCodeTab();
-    if (opts.autoSwitch && activeTab === 'face') setActiveTab('code', { auto: true });
+    // v2.5: 실패해도 얼굴 화면이 그대로 메인 — 구석의 '🔢 번호로 출석' 버튼이 반짝이며 안내합니다. (자동 전환 없음)
   }
   function showFallbackNote(reason) {
     fallbackReason = reason;
@@ -2347,14 +2447,15 @@ body.no-mirror .cam-preview video{transform:none}
   function hideFallbackNote() { $('#fallbackNote').hidden = true; fallbackReason = null; }
   let highlightTimer = null;
   function highlightCodeTab() {
-    const t = $('#tabCode');
-    t.classList.add('highlight');
+    const b = $('#btnCodeMode');
+    if (!b) return;
+    b.classList.add('highlight');
     clearTimeout(highlightTimer);
-    highlightTimer = setTimeout(function () { t.classList.remove('highlight'); }, 9000);
+    highlightTimer = setTimeout(function () { b.classList.remove('highlight'); }, 9000);
   }
   function clearCodeHighlight() {
     clearTimeout(highlightTimer);
-    $('#tabCode').classList.remove('highlight');
+    const b = $('#btnCodeMode'); if (b) b.classList.remove('highlight');
   }
 
   function cameraErrorReason(err) {
@@ -2578,6 +2679,7 @@ body.no-mirror .cam-preview video{transform:none}
     setFacePanelMessage(null);
     setFaceDiag('');
     setFaceStatusKey('ok', 'status_face_align');
+    face.ready = true;   // v2.5: 얼굴 인식 정상 동작 → 번호 화면에서 자동 복귀 허용
     face.loopOn = true;
     face.busy = false;
     scheduleFaceTick(gen, 0);
@@ -2695,16 +2797,17 @@ body.no-mirror .cam-preview video{transform:none}
   }
 
   /* =====================================================================
-     6. 탭 전환
+     6. 화면 모드 전환 (v2.5: 얼굴 인식 풀스크린 메인 ↔ 번호 출석 보조 화면)
+       · 첫 화면·기본 모드는 항상 'face' (얼굴 인식 풀스크린)
+       · 'code'는 얼굴 화면 구석의 '🔢 번호로 출석' 버튼을 눌렀을 때만 열림
+       · 키패드 출석 완료 또는 30초 입력 없음 → 얼굴 인식 메인으로 자동 복귀
+         (단, 얼굴 인식이 실패한 상태(face.ready=false)에서는 자동 복귀하지 않음)
      ===================================================================== */
-  let activeTab = 'code';
+  let activeTab = 'face';
+  let codeIdleTimer = null;
+  let pendingFaceReturn = false;
 
   function updateTabsUI() {
-    $$('.tab').forEach(function (b) {
-      const on = b.dataset.tab === activeTab;
-      b.classList.toggle('active', on);
-      b.setAttribute('aria-selected', on ? 'true' : 'false');
-    });
     $('#panel-face').hidden = activeTab !== 'face';
     $('#panel-code').hidden = activeTab !== 'code';
   }
@@ -2712,12 +2815,29 @@ body.no-mirror .cam-preview video{transform:none}
     return !$('#resultOverlay').hidden || !$('#extraOverlay').hidden || !$('#pickerOverlay').hidden ||
       !$('#adminModal').hidden || !$('#payModal').hidden || !$('#faceRegModal').hidden || !$('#confirmDialog').hidden;
   }
+  function canAutoReturnToFace() { return face.ready === true; }
+  function clearCodeIdleTimer() { clearTimeout(codeIdleTimer); codeIdleTimer = null; }
+  function startCodeIdleTimer() {
+    clearCodeIdleTimer();
+    if (activeTab !== 'code') return;
+    if (!canAutoReturnToFace()) return;   // 실패 상태: 4자리 번호 화면을 편하게 쓸 수 있게 그대로 둠
+    codeIdleTimer = setTimeout(codeIdleReturn, CODE_IDLE_RETURN_MS);
+  }
+  function resetCodeIdleTimer() { if (activeTab === 'code') startCodeIdleTimer(); }
+  function codeIdleReturn() {
+    codeIdleTimer = null;
+    if (activeTab !== 'code') return;
+    if (isOverlayOpen()) { codeIdleTimer = setTimeout(codeIdleReturn, CODE_IDLE_RETURN_MS); return; }
+    if (!canAutoReturnToFace()) return;
+    setActiveTab('face', { auto: true });
+  }
   function ensureFaceRunning() {
     if (activeTab !== 'face') return;
     startFaceEngine({ autoFallback: false });
   }
   function setActiveTab(tab, opts) {
     opts = opts || {};
+    if (tab !== 'face' && tab !== 'code') tab = 'face';
     if (tab === activeTab) {
       if (tab === 'face' && face.failReason) ensureFaceRunning();
       return;
@@ -2725,10 +2845,14 @@ body.no-mirror .cam-preview video{transform:none}
     activeTab = tab;
     updateTabsUI();
     if (!opts.auto) clearCodeHighlight();
+    const idleNote = $('#codeIdleNote');
     if (tab === 'face') {
+      clearCodeIdleTimer();
       ensureFaceRunning();
     } else {
       stopFaceEngine();
+      if (idleNote) idleNote.hidden = !canAutoReturnToFace();
+      startCodeIdleTimer();
     }
   }
 
@@ -2779,6 +2903,8 @@ body.no-mirror .cam-preview video{transform:none}
     state.attendance.push(rec);
     saveState();
     syncOnCheckin(rec);
+    // v2.5: 번호 키패드로 출석을 마쳤고 얼굴 인식이 정상이면, 결과 화면이 닫힐 때 얼굴 인식 메인으로 자동 복귀
+    pendingFaceReturn = (method === 'code') && canAutoReturnToFace();
     const cheerPick = pickCheerWithIndex(uiLang);   // v2.4: 화면 응원 멘트와 같은 인덱스(idx 0~4)의 한국어 AI 음성 MP3를 재생
     const cheer = cheerPick.text;
     showSuccessOverlay(member, rec, method, { extra: !!memo, cheer: cheer });
@@ -2813,40 +2939,62 @@ body.no-mirror .cam-preview video{transform:none}
     $('#resultTotal').textContent = totalCount + '회';
     const daysWrap = $('#resultDaysWrap');
     const badge = $('#resultBadge');
-    const feeNote = $('#resultFee');
+    const feeCard = $('#resultFee');
+    const feeMain = $('#resultFeeMain');
+    const feeSub = $('#resultFeeSub');
     $('.result-stats').classList.toggle('two', days === null);
     if (days === null) {
       daysWrap.hidden = true;
-      badge.hidden = true;
     } else {
       daysWrap.hidden = false;
       $('#resultDays').textContent = days >= 0 ? ('D-' + days) : ('D+' + (-days));
       $('#resultDaysLabel').textContent = fs.dueSrc === 'expiry'
         ? (days >= 0 ? t('chk_until_expiry') : t('chk_expired'))
         : (days >= 0 ? t('chk_until_pay') : t('chk_pay_overdue'));
-      if (days <= 7) {
-        badge.hidden = false;
-        badge.className = 'result-badge warn';
-        if (days < 0) {
-          badge.textContent = t('badge_check_fee');
-        } else if (fs.dueSrc === 'expiry') {
-          badge.textContent = days === 0
-            ? t('badge_expire_today', { date: member.expiry })
-            : t('badge_expire_soon', { n: days, date: member.expiry });
-        } else {
-          badge.textContent = days === 0
-            ? t('badge_pay_today', { date: fs.due })
-            : t('badge_pay_soon', { n: days, date: fs.due });
-        }
-      } else { badge.hidden = true; }
     }
-    // 회비 안내는 날짜만 조용히: 금액·미납 문구는 화면과 음성(TTS)에 내보내지 않습니다.
-    if (feeNote) {
-      const bits = [];
-      if (fs.nextPay) bits.push(t('fee_note_next', { next: fs.nextPay }));
-      if (fs.expiry) bits.push(t('fee_note_expiry', { expiry: fs.expiry }));
-      if (bits.length) { feeNote.hidden = false; feeNote.textContent = '💳 ' + bits.join(' · '); }
-      else { feeNote.hidden = true; feeNote.textContent = ''; }
+    // v2.5: v2.4까지의 ⚠ 경고 배지는 성공 화면에서 쓰지 않습니다 — 아래 D-day 안내 카드가 조용히 대신합니다.
+    //       (⏱ 쿨다운 안내 오버레이에서만 resultBadge를 사용)
+    badge.hidden = true;
+    badge.textContent = '';
+    // v2.5: 회비 납부일 · D-day 조용한 안내 카드
+    //   · 7일 초과 → 민트/그린(far) · 1~7일 남음 → 골드/앰버(soon) · 오늘 → 골드/앰버(today) · 지남 → 부드러운 코랄(overdue)
+    //   · 다음 회비 납부일(payDate 기준 다음 납부일)이 없고 회원권 만료일만 있어도 같은 카드로 안내
+    //   · 금액(원)·'미납' 같은 문구는 화면과 음성(TTS)에 절대 내보내지 않습니다.
+    if (feeCard) {
+      let mainTxt = '', state = '', otherTxt = '';
+      if (fs.due && fs.days !== null) {
+        const kind = fs.dueSrc === 'expiry' ? 'exp' : 'pay';
+        const n = fs.days;
+        if (n < 0) {
+          state = 'overdue';
+          mainTxt = t('dday_' + kind + '_overdue', { n: -n, ago: daysAgoPhrase(-n) });
+        } else if (n === 0) {
+          state = 'today';
+          mainTxt = t('dday_' + kind + '_today', { date: fs.due });
+        } else {
+          state = n <= 7 ? 'soon' : 'far';
+          mainTxt = t('dday_' + kind + '_upcoming', { date: fs.due, n: n, left: daysLeftPhrase(n) });
+        }
+        if (fs.nextPay && fs.expiry) {
+          otherTxt = fs.dueSrc === 'pay'
+            ? t('fee_note_expiry', { expiry: fs.expiry })
+            : t('fee_note_next', { next: fs.nextPay });
+        }
+      }
+      if (mainTxt) {
+        feeCard.hidden = false;
+        feeCard.dataset.state = state;
+        feeCard.dataset.kind = fs.dueSrc;
+        feeMain.textContent = mainTxt;
+        if (otherTxt) { feeSub.hidden = false; feeSub.textContent = otherTxt; }
+        else { feeSub.hidden = true; feeSub.textContent = ''; }
+      } else {
+        feeCard.hidden = true;
+        feeCard.removeAttribute('data-state');
+        feeCard.removeAttribute('data-kind');
+        feeMain.textContent = '';
+        feeSub.hidden = true; feeSub.textContent = '';
+      }
     }
     const methodTxt = method === 'face' ? t('res_method_face') : (method === 'code' ? t('res_method_code') : t('res_method_manual'));
     const memoTxt = (rec.memo === '추가 출석') ? t('extra_memo') : (rec.memo || '');
@@ -2884,8 +3032,10 @@ body.no-mirror .cam-preview video{transform:none}
     badge.hidden = false;
     badge.className = 'result-badge warn';
     badge.textContent = t('badge_cooldown', { n: state.settings.cooldownMin });
-    const feeNote = $('#resultFee');
-    if (feeNote) { feeNote.hidden = true; feeNote.textContent = ''; }
+    const feeCardN = $('#resultFee');
+    if (feeCardN) { feeCardN.hidden = true; feeCardN.removeAttribute('data-state'); feeCardN.removeAttribute('data-kind'); }
+    const feeMainN = $('#resultFeeMain'); if (feeMainN) feeMainN.textContent = '';
+    const feeSubN = $('#resultFeeSub'); if (feeSubN) { feeSubN.hidden = true; feeSubN.textContent = ''; }
     $('#resultMethod').textContent = t('notice_method', { n: sortedByTs(recordsFor(member.id, todayKey())).length, time: last.hhmm });
     $('#resultGroup').hidden = true;
     const cheerEl = $('#resultCheer');
@@ -2901,6 +3051,12 @@ body.no-mirror .cam-preview video{transform:none}
   function closeResultOverlay() {
     clearTimeout(resultTimer); resultTimer = null;
     $('#resultOverlay').hidden = true;
+    // v2.5: 번호 키패드로 출석을 마쳤으면 결과 화면이 닫힐 때 얼굴 인식 메인으로 자동 복귀
+    if (pendingFaceReturn) {
+      pendingFaceReturn = false;
+      if (activeTab === 'code' && canAutoReturnToFace()) { setActiveTab('face', { auto: true }); return; }
+    }
+    if (activeTab === 'code') resetCodeIdleTimer();
   }
 
   function openExtraConfirm(member, method, recs) {
@@ -2955,6 +3111,7 @@ body.no-mirror .cam-preview video{transform:none}
   }
   function pressKey(key) {
     if (codeBusy) return;
+    resetCodeIdleTimer();   // v2.5: 키를 누를 때마다 30초 자동 복귀 타이머 새로 시작
     if (key === 'del') { codeBuffer = codeBuffer.slice(0, -1); setCodeMsg(''); renderCodeSlots(); return; }
     if (key === 'ok') {
       if (codeBuffer.length === 4) submitCode();
@@ -3861,9 +4018,9 @@ body.no-mirror .cam-preview video{transform:none}
   }
 
   function bindEvents() {
-    // 탭
-    $('#tabFace').addEventListener('click', function () { setActiveTab('face'); });
-    $('#tabCode').addEventListener('click', function () { clearCodeHighlight(); setActiveTab('code'); });
+    // v2.5: 얼굴 화면 구석의 '🔢 번호로 출석' 보조 버튼 ↔ 번호 화면의 '← 얼굴 인식으로 돌아가기'
+    $('#btnCodeMode').addEventListener('click', function () { clearCodeHighlight(); setActiveTab('code'); });
+    $('#btnBackToFace').addEventListener('click', function () { setActiveTab('face'); });
     $('#fallbackNoteClose').addEventListener('click', hideFallbackNote);
     $('#btnFaceToCode').addEventListener('click', function () { clearCodeHighlight(); setActiveTab('code'); });
     $('#btnFaceRetry').addEventListener('click', function () { if (activeTab === 'face') ensureFaceRunning(); });
@@ -4885,25 +5042,27 @@ body.no-mirror .cam-preview video{transform:none}
     setInterval(tickClock, 250);
     initSync();
 
-    // 시작 모드 결정
+    // v2.5: 시작 모드 — 첫 화면(기본 모드)은 항상 얼굴 인식 풀스크린 메인.
+    //       번호 키패드는 구석의 '🔢 번호로 출석' 버튼을 눌렀을 때만 열립니다. (실패해도 자동 전환하지 않고 버튼이 반짝임)
     const envErr = faceEnvCheck();
-    activeTab = 'code';
+    activeTab = 'face';
     updateTabsUI();
+    face.ready = false;
     if (!envErr && hasFaceMembers()) {
-      activeTab = 'face';
-      updateTabsUI();
       startFaceEngine({ autoFallback: true });
     } else if (envErr) {
+      face.failReason = envErr;
       setFaceStatusKey('warn', 'fd_' + envErr + '_title');
       setFacePanelMessage(envErr);
       showFallbackNote(envErr);
       highlightCodeTab();
     } else {
-      // v2.1: 등록된 얼굴이 없을 때는 기본 4자리 화면을 깔끔하게 둡니다.
-      // (안내는 얼굴 인식 출석 탭을 눌렀을 때 얼굴 탭 안에서만 보여 줍니다)
+      // 등록된 얼굴이 없을 때: 얼굴 화면 안의 안내 카드 + 구석 버튼 반짝임 (얼굴 인식은 쓸 수 없으므로 자동 복귀 없음)
+      face.failReason = 'no-faces';
       setFaceStatusKey('warn', 'status_no_faces');
       setFacePanelMessage('no-faces');
       hideFallbackNote();
+      highlightCodeTab();
     }
   }
 

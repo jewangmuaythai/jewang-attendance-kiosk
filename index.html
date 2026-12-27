@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#111317">
-<meta name="description" content="제왕회관 출석 관리 v2.6.1 — 수련생 셀프 얼굴 등록(출석 완료 화면의 🙋 내 얼굴 등록하기) + 얼굴 인식 풀스크린 메인 + 구석의 작은 번호 출석 보조 버튼(5개국어) + 출석 완료 회비 납부일·D-day 조용한 안내 카드 + 회비 납부 관리 + 구글 시트 실시간 연동 + 5개국어(KO·EN·TH·ZH·JA) 화면·내장 음성 + 원클릭 자동 연결(URL #해시) + 출석 완료 랜덤 응원 멘트 5종 + 얼굴 모델 내장(CDN 없이 동작)·카메라 선택(가상 카메라 자동 회피)·한국어 출석 완료 AI 음성 MP3 5종·화면 6.2초 자동 닫힘·언어 버튼=5개국어 출석 안내 음성.">
+<meta name="description" content="제왕회관 출석 관리 v2.6.2 — 수련생 셀프 얼굴 등록(출석 완료 화면의 🙋 내 얼굴 등록하기) + 얼굴 인식 풀스크린 메인 + 구석의 작은 번호 출석 보조 버튼(5개국어) + 출석 완료 회비 납부일·D-day 조용한 안내 카드 + 회비 납부 관리 + 구글 시트 실시간 연동 + 5개국어(KO·EN·TH·ZH·JA) 화면·내장 음성 + 원클릭 자동 연결(URL #해시) + 출석 완료 랜덤 응원 멘트 5종 + 얼굴 모델 내장(CDN 없이 동작)·카메라 선택(가상 카메라 자동 회피)·한국어 출석 완료 AI 음성 MP3 5종·화면 6.2초 자동 닫힘·언어 버튼=5개국어 출석 안내 음성.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>제왕회관 출석 관리</title>
 <!--
-  제왕회관 출석 관리 v2.6.1
+  제왕회관 출석 관리 v2.6.2
   - 단일 HTML 파일 + 내장 얼굴 모델(vendor/ · models/) · 0원 (외부 서버 없음)
   - 이 기기 localStorage에 즉시 저장 + (설정 시) 관장님 구글 시트 「제왕회관 출석·회비부」로 실시간 동기화
     · 앱스 스크립트 웹 앱 URL + 비밀 동기화 토큰을 [관장님 관리 → 설정 → ☁️ 구글 시트 실시간 연동]에 넣으면 켜짐
@@ -83,6 +83,9 @@
   - v2.6.1 (명칭 변경 · 관장님 결정): 화면에 보이는 이름 '출석 키오스크' → '제왕회관 출석 관리'
              · <title>·헤더 부제·하단 버전 표기·PWA manifest name/short_name·설정 안내 문구·백업 파일 이름만 변경
              · 기능·로직·저장 키(localStorage)·시트 연동·음성·저장소 이름·GitHub Pages URL은 그대로(기존 데이터·북마크 유지)
+  - v2.6.2 (안내 문구 보완 · 관장님 피드백): 얼굴 미등록 상태 안내에 셀프 얼굴 등록 순서를 명확히 안내
+             · '등록된 얼굴이 아직 없어요. 먼저 4자리 번호로 출석한 뒤, 완료 화면의 [내 얼굴 등록하기]를 눌러 주세요!'(5개국어)
+             · 문구만 변경 — 기능·로직·레이아웃·모델·음성·저장 키·URL은 그대로
   - 4자리 번호 출석은 파일을 그대로 열어도(file://) 바로 동작합니다.
   - 얼굴 인식은 https:// 주소에서 사이트에 함께 올린 face-api.min.js(vendor/)와 모델(models/)을 먼저 불러오고,
     실패하면 CDN(jsDelivr → unpkg)으로 넘어가 동작합니다. (v2.3까지는 CDN만 사용)
@@ -651,7 +654,7 @@ body.no-mirror .cam-preview video{transform:none}
     </section>
   </main>
 
-  <footer class="footer-line">제왕회관 출석 관리 v2.6.1 · 🔒 이 기기·관장님 구글 시트에만 저장</footer>
+  <footer class="footer-line">제왕회관 출석 관리 v2.6.2 · 🔒 이 기기·관장님 구글 시트에만 저장</footer>
 </div>
 
 <!-- ============ 출석 결과 오버레이 ============ -->
@@ -1038,7 +1041,7 @@ body.no-mirror .cam-preview video{transform:none}
   /* =====================================================================
      0. 상수 · 유틸
      ===================================================================== */
-  const APP_VERSION = '2.6.1';   // v2.6.1: 화면 명칭 '출석 키오스크' → '제왕회관 출석 관리' (v2.6 기능 그대로)
+  const APP_VERSION = '2.6.2';   // v2.6.2: 얼굴 미등록 안내 문구 보완 (5개국어 · 기능 그대로)
   const CODE_IDLE_RETURN_MS = 30000;   // v2.5: 번호 키패드에서 30초 입력이 없으면 얼굴 인식 메인으로 자동 복귀
   const STORAGE_KEY = 'jewang_attendance_kiosk_v1';
   const CAMERA_KEY = 'jewang_attendance_kiosk_camera';   // v2.4: 관장님이 고른 카메라 deviceId (이 기기에만)
@@ -1104,7 +1107,7 @@ body.no-mirror .cam-preview video{transform:none}
       'fb_file': '파일로 열어서 카메라를 쓸 수 없어요 · 4자리 번호로 출석됩니다 (얼굴 인식은 https 주소에서)',
       'fb_insecure': '이 주소(http)에서는 카메라를 쓸 수 없어요. 4자리 번호로 출석됩니다. (https 주소에서 얼굴 인식이 켜져요)',
       'fb_nocamapi': '이 브라우저에서는 카메라를 쓸 수 없어요. 4자리 번호로 출석됩니다.',
-      'fb_no-faces': '등록된 얼굴이 없어요. 4자리 번호로 출석해 주세요.',
+      'fb_no-faces': '등록된 얼굴이 아직 없어요. 먼저 4자리 번호로 출석한 뒤, 완료 화면의 [내 얼굴 등록하기]를 눌러 주세요!',
       'fb_camera-denied': '카메라 권한이 허용되지 않아 4자리 번호 출석으로 바꿨어요.',
       'fb_camera-notfound': '카메라를 찾을 수 없어 4자리 번호 출석으로 바꿨어요.',
       'fb_camera-busy': '카메라를 켤 수 없어 4자리 번호 출석으로 바꿨어요.',
@@ -1119,7 +1122,7 @@ body.no-mirror .cam-preview video{transform:none}
       'fd_nocamapi_title': '이 브라우저에서는 카메라를 못 써요',
       'fd_nocamapi_msg': 'Chrome 최신 버전에서 다시 열어 주세요. 지금은 4자리 번호로 출석해 주세요.',
       'fd_no-faces_title': '등록된 얼굴이 없습니다',
-      'fd_no-faces_msg': '등록된 얼굴이 아직 없어요.<br><b>4자리 번호</b>를 눌러 출석해 주세요.',
+      'fd_no-faces_msg': '등록된 얼굴이 아직 없어요.<br>먼저 <b>4자리 번호</b>로 출석한 뒤, 완료 화면의 <b>[내 얼굴 등록하기]</b>를 눌러 주세요!',
       'fd_camera-denied_title': '카메라 권한이 필요해요',
       'fd_camera-denied_msg': 'Chrome 주소창 왼쪽 자물쇠(또는 ⓘ) → 권한 → <b>카메라 허용</b>으로 바꾼 뒤 <b>다시 시도</b>를 눌러 주세요.<br>지금은 4자리 번호로 출석해 주세요.',
       'fd_camera-notfound_title': '카메라를 찾을 수 없어요',
@@ -1227,7 +1230,7 @@ body.no-mirror .cam-preview video{transform:none}
       'fb_file': 'Opened as a file, so the camera is unavailable · Use the 4-digit number (face recognition needs an https address)',
       'fb_insecure': 'The camera can\'t be used on this (http) address. Use the 4-digit number. (Face recognition works on https.)',
       'fb_nocamapi': 'This browser can\'t use the camera. Use the 4-digit number.',
-      'fb_no-faces': 'No faces registered yet. Please use your 4-digit number.',
+      'fb_no-faces': 'No faces registered yet. First check in with your 4-digit number, then tap [Register my face] on the completion screen!',
       'fb_camera-denied': 'Camera permission was not granted, so switched to 4-digit check-in.',
       'fb_camera-notfound': 'No camera found, so switched to 4-digit check-in.',
       'fb_camera-busy': 'The camera could not be started, so switched to 4-digit check-in.',
@@ -1242,7 +1245,7 @@ body.no-mirror .cam-preview video{transform:none}
       'fd_nocamapi_title': 'This browser can\'t use the camera',
       'fd_nocamapi_msg': 'Please open it in the latest Chrome. For now, use the 4-digit number.',
       'fd_no-faces_title': 'No faces registered',
-      'fd_no-faces_msg': 'No faces registered yet.<br>Please tap the <b>4-digit number</b> to check in.',
+      'fd_no-faces_msg': 'No faces registered yet.<br>First check in with your <b>4-digit number</b>, then tap <b>[Register my face]</b> on the completion screen!',
       'fd_camera-denied_title': 'Camera permission needed',
       'fd_camera-denied_msg': 'In Chrome, tap the lock (or ⓘ) left of the address → Permissions → <b>Allow camera</b>, then tap <b>Try Again</b>.<br>For now, use the 4-digit number.',
       'fd_camera-notfound_title': 'No camera found',
@@ -1350,7 +1353,7 @@ body.no-mirror .cam-preview video{transform:none}
       'fb_file': 'เปิดเป็นไฟล์จึงใช้กล้องไม่ได้ · ใช้เลข 4 หลักเช็กอินได้ (การสแกนใบหน้าต้องเปิดผ่าน https)',
       'fb_insecure': 'ที่อยู่ http นี้ใช้กล้องไม่ได้ ใช้เลข 4 หลักเช็กอินได้ (การสแกนใบหน้าใช้ได้ที่ https)',
       'fb_nocamapi': 'เบราว์เซอร์นี้ใช้กล้องไม่ได้ ใช้เลข 4 หลักเช็กอินได้',
-      'fb_no-faces': 'ยังไม่มีใบหน้าที่ลงทะเบียน กรุณาใช้เลข 4 หลักเช็กอิน',
+      'fb_no-faces': 'ยังไม่มีใบหน้าที่ลงทะเบียนไว้ ก่อนอื่นให้เช็กอินด้วยเลข 4 หลัก แล้วแตะ [ลงทะเบียนใบหน้าของฉัน] ในหน้าจอเช็กอินสำเร็จ!',
       'fb_camera-denied': 'ไม่ได้รับอนุญาตให้ใช้กล้อง จึงสลับเป็นเช็กอินด้วยเลข 4 หลัก',
       'fb_camera-notfound': 'ไม่พบกล้อง จึงสลับเป็นเช็กอินด้วยเลข 4 หลัก',
       'fb_camera-busy': 'เปิดกล้องไม่ได้ จึงสลับเป็นเช็กอินด้วยเลข 4 หลัก',
@@ -1365,7 +1368,7 @@ body.no-mirror .cam-preview video{transform:none}
       'fd_nocamapi_title': 'เบราว์เซอร์นี้ใช้กล้องไม่ได้',
       'fd_nocamapi_msg': 'กรุณาเปิดด้วย Chrome เวอร์ชันล่าสุด ตอนนี้กรุณาเช็กอินด้วยเลข 4 หลัก',
       'fd_no-faces_title': 'ยังไม่มีใบหน้าที่ลงทะเบียน',
-      'fd_no-faces_msg': 'ยังไม่มีใบหน้าที่ลงทะเบียน<br>กรุณากด <b>เลข 4 หลัก</b> เพื่อเช็กอิน',
+      'fd_no-faces_msg': 'ยังไม่มีใบหน้าที่ลงทะเบียนไว้<br>ก่อนอื่นให้เช็กอินด้วย <b>เลข 4 หลัก</b> จากนั้นแตะ <b>[ลงทะเบียนใบหน้าของฉัน]</b> ในหน้าจอเช็กอินสำเร็จ!',
       'fd_camera-denied_title': 'ต้องอนุญาตให้ใช้กล้อง',
       'fd_camera-denied_msg': 'แตะรูปกุญแจ (หรือ ⓘ) ด้านซ้ายของแถบที่อยู่ Chrome → สิทธิ์ → <b>อนุญาตกล้อง</b> แล้วกด <b>ลองอีกครั้ง</b><br>ตอนนี้กรุณาเช็กอินด้วยเลข 4 หลัก',
       'fd_camera-notfound_title': 'ไม่พบกล้อง',
@@ -1473,7 +1476,7 @@ body.no-mirror .cam-preview video{transform:none}
       'fb_file': '目前以檔案開啟，無法使用相機 · 請用4位數號碼簽到（人臉辨識需使用 https 網址）',
       'fb_insecure': '此 http 網址無法使用相機。請用4位數號碼簽到。（人臉辨識需 https 網址）',
       'fb_nocamapi': '此瀏覽器無法使用相機。請用4位數號碼簽到。',
-      'fb_no-faces': '尚未登錄人臉。請用4位數號碼簽到。',
+      'fb_no-faces': '尚未登錄人臉。請先用4位數號碼簽到，完成後在畫面中按 [登錄我的人臉]！',
       'fb_camera-denied': '未允許相機權限，已改用4位數號碼簽到。',
       'fb_camera-notfound': '找不到相機，已改用4位數號碼簽到。',
       'fb_camera-busy': '無法啟動相機，已改用4位數號碼簽到。',
@@ -1488,7 +1491,7 @@ body.no-mirror .cam-preview video{transform:none}
       'fd_nocamapi_title': '此瀏覽器無法使用相機',
       'fd_nocamapi_msg': '請用最新版 Chrome 重新開啟。現在請用4位數號碼簽到。',
       'fd_no-faces_title': '尚未登錄人臉',
-      'fd_no-faces_msg': '尚未登錄人臉。<br>請按 <b>4位數號碼</b>簽到。',
+      'fd_no-faces_msg': '尚未登錄人臉。<br>請先用 <b>4位數號碼</b>簽到，完成後在畫面中按 <b>[登錄我的人臉]</b>！',
       'fd_camera-denied_title': '需要相機權限',
       'fd_camera-denied_msg': '在 Chrome 網址列左側的鎖頭（或 ⓘ）→ 權限 → <b>允許相機</b>，然後按 <b>重試</b>。<br>現在請用4位數號碼簽到。',
       'fd_camera-notfound_title': '找不到相機',
@@ -1596,7 +1599,7 @@ body.no-mirror .cam-preview video{transform:none}
       'fb_file': 'ファイルとして開いているためカメラは使えません · 4桁番号でチェックインできます（顔認証は https アドレスで）',
       'fb_insecure': 'この http アドレスではカメラを使えません。4桁番号でチェックインしてください。（顔認証は https で有効）',
       'fb_nocamapi': 'このブラウザではカメラを使えません。4桁番号でチェックインしてください。',
-      'fb_no-faces': '登録された顔がまだありません。4桁番号でチェックインしてください。',
+      'fb_no-faces': '登録された顔がまだありません。まず4桁番号でチェックインし、完了画面の [自分の顔を登録する] を押してください！',
       'fb_camera-denied': 'カメラの許可がなかったため、4桁番号チェックインに切り替えました。',
       'fb_camera-notfound': 'カメラが見つからないため、4桁番号チェックインに切り替えました。',
       'fb_camera-busy': 'カメラを起動できないため、4桁番号チェックインに切り替えました。',
@@ -1611,7 +1614,7 @@ body.no-mirror .cam-preview video{transform:none}
       'fd_nocamapi_title': 'このブラウザではカメラを使えません',
       'fd_nocamapi_msg': '最新の Chrome で開き直してください。今は4桁番号でチェックインしてください。',
       'fd_no-faces_title': '登録された顔がありません',
-      'fd_no-faces_msg': '登録された顔がまだありません。<br><b>4桁番号</b>を押してチェックインしてください。',
+      'fd_no-faces_msg': '登録された顔がまだありません。<br>まず <b>4桁番号</b>でチェックインし、完了画面の <b>[自分の顔を登録する]</b> を押してください！',
       'fd_camera-denied_title': 'カメラの許可が必要です',
       'fd_camera-denied_msg': 'Chrome のアドレスバー左の鍵（または ⓘ）→ 権限 → <b>カメラを許可</b> にしてから <b>再試行</b> を押してください。<br>今は4桁番号でチェックインしてください。',
       'fd_camera-notfound_title': 'カメラが見つかりません',
@@ -2359,7 +2362,7 @@ body.no-mirror .cam-preview video{transform:none}
     file: { title: '지금은 파일로 열려 있어요', msg: '안드로이드 Chrome은 내 저장소에서 연 파일(파일 주소)의 카메라를 막아 두었어요. 4자리 번호 출석은 지금 바로 됩니다.<br>얼굴 인식을 쓰려면 이 파일을 <b>https:// 주소</b>로 올려서 여세요. (README_설치안내.md 참고)' },
     insecure: { title: 'http 주소에서는 카메라를 쓸 수 없어요', msg: '카메라는 https:// 주소에서만 켜집니다. 지금은 4자리 번호로 출석해 주세요.' },
     nocamapi: { title: '이 브라우저에서는 카메라를 못 써요', msg: 'Chrome 최신 버전에서 다시 열어 주세요. 지금은 4자리 번호로 출석해 주세요.' },
-    'no-faces': { title: '등록된 얼굴이 없습니다', msg: '등록된 얼굴이 아직 없어요.<br><b>4자리 번호</b>를 눌러 출석해 주세요.' },
+    'no-faces': { title: '등록된 얼굴이 없습니다', msg: '등록된 얼굴이 아직 없어요.<br>먼저 <b>4자리 번호</b>로 출석한 뒤, 완료 화면의 <b>[내 얼굴 등록하기]</b>를 눌러 주세요!' },
     'camera-denied': { title: '카메라 권한이 필요해요', msg: 'Chrome 주소창 왼쪽 자물쇠(또는 ⓘ) → 권한 → <b>카메라 허용</b>으로 바꾼 뒤 <b>다시 시도</b>를 눌러 주세요.<br>지금은 4자리 번호로 출석해 주세요.' },
     'camera-notfound': { title: '카메라를 찾을 수 없어요', msg: '이 기기에 앞쪽 카메라가 없거나 카메라가 꺼져 있어요. 지금은 4자리 번호로 출석해 주세요.' },
     'camera-busy': { title: '카메라가 다른 앱에서 쓰이고 있어요', msg: '다른 앱(카메라·영상통화 등)을 닫고 <b>다시 시도</b>를 눌러 주세요. 지금은 4자리 번호로 출석해 주세요.' },

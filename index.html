@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#111317">
-<meta name="description" content="제왕회관 출석 관리 v2.7.1 — 수련생 관번(기수-입관순서)·입관일·회원 등급(정회원/준회원)·전체 연락처(관장님만 보기: 자동 하이픈·뒷자리 자동 채움·tel: 전화 걸기·검색·CSV·JSON·시트 phoneFull 19열) 관리 + 등급별 회비 기간 선택(정회원: 3개월납 420,000원 · 6개월납 780,000원 · 1년납 1,440,000원 · 2년납 2,640,000원 · 3년납 3,600,000원 · 4년납(평생회원권) 4,320,000원 / 준회원: 일납 40,000원 · 커플 일납(2인1조) 60,000원 · 1개월 이용권 150,000원) + 납부 기간 선택 + 수련생 검색(관번·이름·뒷자리) + 수련생 명단 CSV + 구글 시트 memberNo·joinDate·memberGrade·phoneFull + 수련생 셀프 얼굴 등록(출석 완료 화면의 🙋 내 얼굴 등록하기) + 얼굴 인식 풀스크린 메인 + 구석의 작은 번호 출석 보조 버튼(5개국어) + 출석 완료 회비 납부일·D-day 조용한 안내 카드 + 회비 납부 관리 + 구글 시트 실시간 연동 + 5개국어(KO·EN·TH·ZH·JA) 화면·내장 음성 + 원클릭 자동 연결(URL #해시) + 출석 완료 랜덤 응원 멘트 5종 + 얼굴 모델 내장(CDN 없이 동작)·카메라 선택(가상 카메라 자동 회피)·한국어 출석 완료 AI 음성 MP3 5종·화면 6.2초 자동 닫힘·언어 버튼=5개국어 출석 안내 음성.">
+<meta name="description" content="제왕회관 출석 관리 v2.7.1 — 수련생 관번(기수-입관순서)·입관일·회원 등급(정회원/준회원)·전체 연락처(관장님만 보기: 자동 하이픈·뒷자리 자동 채움·tel: 전화 걸기·검색·CSV·JSON·시트 phoneFull 19열) 관리 + 등급별 회비 기간 선택(정회원: 3개월납 420,000원 · 6개월납 780,000원 · 1년납 1,440,000원 · 2년납 2,640,000원 · 3년납 3,600,000원 · 4년납(평생회원권) 4,320,000원 / 준회원: 일납 40,000원 · 커플 일납(2인1조) 60,000원 · 1개월 이용권 200,000원) + 납부 기간 선택 + 수련생 검색(관번·이름·뒷자리) + 수련생 명단 CSV + 구글 시트 memberNo·joinDate·memberGrade·phoneFull + 수련생 셀프 얼굴 등록(출석 완료 화면의 🙋 내 얼굴 등록하기) + 얼굴 인식 풀스크린 메인 + 구석의 작은 번호 출석 보조 버튼(5개국어) + 출석 완료 회비 납부일·D-day 조용한 안내 카드 + 회비 납부 관리 + 구글 시트 실시간 연동 + 5개국어(KO·EN·TH·ZH·JA) 화면·내장 음성 + 원클릭 자동 연결(URL #해시) + 출석 완료 랜덤 응원 멘트 5종 + 얼굴 모델 내장(CDN 없이 동작)·카메라 선택(가상 카메라 자동 회피)·한국어 출석 완료 AI 음성 MP3 5종·화면 6.2초 자동 닫힘·언어 버튼=5개국어 출석 안내 음성.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -95,8 +95,8 @@
              · 출석 화면(얼굴·번호·5개국어·음성·프라이버시)은 v2.6.2 그대로 — 금액·미납·관번은 출석 화면에 나오지 않습니다
              · (2026-12-29 추가 지시) 💳 회원 등급(정회원 / 준회원) + 등급별 회비 기간 선택(PLAN_DEFAULTS)
                · 정회원: 3개월납 420,000원(월 14만) · 6개월납 780,000원(13만) · 1년납 1,440,000원(12만) · 2년납 2,640,000원(11만) · 3년납 3,600,000원(10만) · 4년납(평생회원권) 4,320,000원(9만)
-               · 준회원: 일납(+1일) 40,000원 · 커플 일납(2인1조)(+1일) 60,000원 · 1개월 이용권(+1개월) 150,000원
-               · 수련생 폼에 '회원 등급' 선택(정회원/준회원) — 요금제 버튼을 고르면 등급도 자동 전환(기본 준회원 · 1개월 이용권 150,000원)
+               · 준회원: 일납(+1일) 40,000원 · 커플 일납(2인1조)(+1일) 60,000원 · 1개월 이용권(+1개월) 200,000원
+               · 수련생 폼에 '회원 등급' 선택(정회원/준회원) — 요금제 버튼을 고르면 등급도 자동 전환(기본 준회원 · 1개월 이용권 200,000원)
                · 기간을 고르면 만료일 = 최근 납부일(없으면 기존 만료일 → 오늘) + 1일/1·3·6·12·24·36·48개월 자동 계산·입력,
                  금액도 위 요금제로 자동 제안(직접 수정 가능 — 버튼을 누르기 전에 직접 고친 만료일·금액은 그대로 존중)
                · 오늘 납부 처리에도 같은 정회원/준회원 요금제 버튼 — 금액·만료일 자동 제안 · 만료일 자동 연장 체크boxes
@@ -112,6 +112,8 @@
              · JSON 백업/복원에 phoneFull 포함(없는 옛 백업은 빈 값으로 안전 복원) · 수련생 명단 CSV 맨 끝에 '전체연락처' 열 추가
              · 구글 시트 '수련생' 탭 맨 오른쪽(S열)에 phoneFull 1칸 추가(기존 A~R 18칸 그대로) · push_all·upsert_member·pull 반영
              · (같은 날 추가 UX 정리) 수련생 폼의 회비 입력 순서를 최근 회비 납부일 → 회비 금액 → 회원권 만료일(자동 계산, 수정 가능) → 매월 납부 예정일로 재배치
+  - v2.7.1 회비표 갱신 (관장님 확정 2026-12-30): 준회원 1개월 이용권 공식 금액 200,000원 (PLAN_DEFAULTS m1 · 메타 설명·안내 문구·주석)
+             · 다른 요금제 8종·기능·로직·UI·시트 연동·5개국어·모델·음성은 그대로 (버전 표기 v2.7.1 유지)
   - 4자리 번호 출석은 파일을 그대로 열어도(file://) 바로 동작합니다.
   - 얼굴 인식은 https:// 주소에서 사이트에 함께 올린 face-api.min.js(vendor/)와 모델(models/)을 먼저 불러오고,
     실패하면 CDN(jsDelivr → unpkg)으로 넘어가 동작합니다. (v2.3까지는 CDN만 사용)
@@ -818,10 +820,10 @@ body.no-mirror .cam-preview video{transform:none}
               <div class="field wide">
                 <span>등록 기간 (회비 기간 — 고르면 만료일·금액 자동 계산, 직접 수정 가능)</span>
                 <div class="plan-groups" id="mfPlanGroup" role="group" aria-label="등록 기간 선택"></div>
-                <span class="plan-hint" id="mfPlanHint">정회원: 3개월납 420,000원 · 6개월납 780,000원 · 1년납 1,440,000원 · 2년납 2,640,000원 · 3년납 3,600,000원 · 4년납(평생회원권) 4,320,000원 / 준회원: 일납 40,000원 · 커플 일납 60,000원 · 1개월 이용권 150,000원 (금액은 자유롭게 수정할 수 있어요)</span>
+                <span class="plan-hint" id="mfPlanHint">정회원: 3개월납 420,000원 · 6개월납 780,000원 · 1년납 1,440,000원 · 2년납 2,640,000원 · 3년납 3,600,000원 · 4년납(평생회원권) 4,320,000원 / 준회원: 일납 40,000원 · 커플 일납 60,000원 · 1개월 이용권 200,000원 (금액은 자유롭게 수정할 수 있어요)</span>
               </div>
               <label class="field"><span>최근 회비 납부일 (선택)</span><input id="mfPayDate" type="date"></label>
-              <label class="field"><span>회비 금액 (원, 선택)</span><input id="mfFeeAmount" type="number" inputmode="numeric" min="0" step="1000" placeholder="예: 150000"></label>
+              <label class="field"><span>회비 금액 (원, 선택)</span><input id="mfFeeAmount" type="number" inputmode="numeric" min="0" step="1000" placeholder="예: 200000"></label>
               <label class="field"><span>회원권 만료일 (자동 계산, 수정 가능)</span><input id="mfExpiry" type="date"></label>
               <label class="field"><span>매월 납부 예정일 (선택)</span><input id="mfPayDay" type="number" inputmode="numeric" min="1" max="31" step="1" placeholder="비우면 납부일과 같은 날"></label>
               <label class="field"><span>납부 방법/메모 (선택)</span><input id="mfPayNote" type="text" maxlength="40" placeholder="예: 계좌이체 / 카드 / 현금"></label>
@@ -1002,7 +1004,7 @@ body.no-mirror .cam-preview video{transform:none}
           <div class="plan-groups" id="payPlanGroup" role="group" aria-label="납부 기간 선택"></div>
         </div>
         <label class="field"><span>납부일 *</span><input id="payDate" type="date" required></label>
-        <label class="field"><span>납부 금액 (원) *</span><input id="payAmount" type="number" inputmode="numeric" min="0" step="1000" placeholder="예: 150000"></label>
+        <label class="field"><span>납부 금액 (원) *</span><input id="payAmount" type="number" inputmode="numeric" min="0" step="1000" placeholder="예: 200000"></label>
         <label class="field"><span>납부 방법</span>
           <select id="payMethod">
             <option value="현금">현금</option>
@@ -1137,12 +1139,12 @@ body.no-mirror .cam-preview video{transform:none}
   const PAY_METHODS = ['현금', '계좌이체', '카드', '기타'];
   /* v2.7: 등급별 공식 요금표 (관장님 확정 2026-12-29). 금액은 화면에서 자유롭게 수정할 수 있습니다.
      · 정회원: 3개월납 420,000 · 6개월납 780,000 · 1년납 1,440,000 · 2년납 2,640,000 · 3년납 3,600,000 · 4년납(평생회원권) 4,320,000
-     · 준회원: 일납 40,000 · 커플 일납(2인1조) 60,000 · 1개월 이용권 150,000 */
+     · 준회원: 일납 40,000 · 커플 일납(2인1조) 60,000 · 1개월 이용권 200,000 */
   const PLAN_GRADES = ['정회원', '준회원'];
   const PLAN_DEFAULTS = {
     d1:        { grade: '준회원', label: '일납', days: 1, months: 0, price: 40000, badge: '일납' },
     d1_couple: { grade: '준회원', label: '커플 일납(2인1조)', days: 1, months: 0, price: 60000, badge: '커플 일납' },
-    m1:        { grade: '준회원', label: '1개월 이용권', days: 0, months: 1, price: 150000, badge: '1개월 이용권' },
+    m1:        { grade: '준회원', label: '1개월 이용권', days: 0, months: 1, price: 200000, badge: '1개월 이용권' },
     m3:        { grade: '정회원', label: '3개월납', days: 0, months: 3, price: 420000, badge: '3개월' },
     m6:        { grade: '정회원', label: '6개월납', days: 0, months: 6, price: 780000, badge: '6개월' },
     m12:       { grade: '정회원', label: '1년납', days: 0, months: 12, price: 1440000, badge: '1년' },

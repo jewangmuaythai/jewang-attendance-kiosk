@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#111317">
-<meta name="description" content="제왕회관 출석 관리 v2.7 — 수련생 관번(기수-입관순서)·입관일·회원 등급(정회원/준회원) 관리 + 등급별 회비 기간 선택(정회원: 3개월납 420,000원 · 6개월납 780,000원 · 1년납 1,440,000원 · 2년납 2,640,000원 · 3년납 3,600,000원 · 4년납(평생회원권) 4,320,000원 / 준회원: 일납 40,000원 · 커플 일납(2인1조) 60,000원 · 1개월 이용권 150,000원) + 납부 기간 선택 + 수련생 검색(관번·이름·뒷자리) + 수련생 명단 CSV + 구글 시트 memberNo·joinDate·memberGrade + 수련생 셀프 얼굴 등록(출석 완료 화면의 🙋 내 얼굴 등록하기) + 얼굴 인식 풀스크린 메인 + 구석의 작은 번호 출석 보조 버튼(5개국어) + 출석 완료 회비 납부일·D-day 조용한 안내 카드 + 회비 납부 관리 + 구글 시트 실시간 연동 + 5개국어(KO·EN·TH·ZH·JA) 화면·내장 음성 + 원클릭 자동 연결(URL #해시) + 출석 완료 랜덤 응원 멘트 5종 + 얼굴 모델 내장(CDN 없이 동작)·카메라 선택(가상 카메라 자동 회피)·한국어 출석 완료 AI 음성 MP3 5종·화면 6.2초 자동 닫힘·언어 버튼=5개국어 출석 안내 음성.">
+<meta name="description" content="제왕회관 출석 관리 v2.7.1 — 수련생 관번(기수-입관순서)·입관일·회원 등급(정회원/준회원)·전체 연락처(관장님만 보기: 자동 하이픈·뒷자리 자동 채움·tel: 전화 걸기·검색·CSV·JSON·시트 phoneFull 19열) 관리 + 등급별 회비 기간 선택(정회원: 3개월납 420,000원 · 6개월납 780,000원 · 1년납 1,440,000원 · 2년납 2,640,000원 · 3년납 3,600,000원 · 4년납(평생회원권) 4,320,000원 / 준회원: 일납 40,000원 · 커플 일납(2인1조) 60,000원 · 1개월 이용권 150,000원) + 납부 기간 선택 + 수련생 검색(관번·이름·뒷자리) + 수련생 명단 CSV + 구글 시트 memberNo·joinDate·memberGrade·phoneFull + 수련생 셀프 얼굴 등록(출석 완료 화면의 🙋 내 얼굴 등록하기) + 얼굴 인식 풀스크린 메인 + 구석의 작은 번호 출석 보조 버튼(5개국어) + 출석 완료 회비 납부일·D-day 조용한 안내 카드 + 회비 납부 관리 + 구글 시트 실시간 연동 + 5개국어(KO·EN·TH·ZH·JA) 화면·내장 음성 + 원클릭 자동 연결(URL #해시) + 출석 완료 랜덤 응원 멘트 5종 + 얼굴 모델 내장(CDN 없이 동작)·카메라 선택(가상 카메라 자동 회피)·한국어 출석 완료 AI 음성 MP3 5종·화면 6.2초 자동 닫힘·언어 버튼=5개국어 출석 안내 음성.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>제왕회관 출석 관리</title>
 <!--
-  제왕회관 출석 관리 v2.7
+  제왕회관 출석 관리 v2.7.1
   - 단일 HTML 파일 + 내장 얼굴 모델(vendor/ · models/) · 0원 (외부 서버 없음)
   - 이 기기 localStorage에 즉시 저장 + (설정 시) 관장님 구글 시트 「제왕회관 출석·회비부」로 실시간 동기화
     · 앱스 스크립트 웹 앱 URL + 비밀 동기화 토큰을 [관장님 관리 → 설정 → ☁️ 구글 시트 실시간 연동]에 넣으면 켜짐
@@ -103,6 +103,15 @@
                · 선택한 요금제는 시트에 새 열 없이 만료일−납부일 기간으로 계산해 카드·회비 관리 탭에 '3개월'·'4년(평생회원권)'·'일납' 칩으로 표시
                · 구글 시트 '수련생' 탭 맨 끝(R열)에 memberGrade 열 추가(기존 17칸 그대로) + 수련생 카드 등급 배지(정회원 금색·청록 / 준회원 은은한 회색·파랑)
                · 출석 화면(수련생용)에는 회비 금액·미납·등급·관번 모두 비공개 원칙 그대로 유지
+  - v2.7.1 추가 (관장님 지시 2026-12-29): 📞 전체 연락처(phoneFull) — 관장님 관리 화면 전용
+             · 수련생 등록/수정 폼에 '전체 연락처 (선택 · 관장님만 보기)' 입력칸(type=tel, 예: 010-1234-5678)
+             · 숫자만 입력해도 자동 하이픈(01012345678 → 010-1234-5678 · 10자리·11자리·서울 02 등 무리 없는 범위에서만)
+             · 전체 연락처를 입력했을 때 '휴대폰 뒷자리 4자리' 칸이 비어 있으면 마지막 4자리를 자동으로 채움(이미 4자리가 있으면 덮어쓰지 않음)
+             · 수련생 목록 카드(관장님 관리 탭)에만 📞 010-1234-5678 (tel: 링크 → 누르면 전화 걸기) 표시 — 출석 화면(평소·번호·얼굴·결과·음성)에는 절대 노출하지 않음
+             · 수련생 검색: 하이픈 유무와 관계없이 전체 전화번호로 검색(5678 · 12345678 · 010-1234-5678)
+             · JSON 백업/복원에 phoneFull 포함(없는 옛 백업은 빈 값으로 안전 복원) · 수련생 명단 CSV 맨 끝에 '전체연락처' 열 추가
+             · 구글 시트 '수련생' 탭 맨 오른쪽(S열)에 phoneFull 1칸 추가(기존 A~R 18칸 그대로) · push_all·upsert_member·pull 반영
+             · (같은 날 추가 UX 정리) 수련생 폼의 회비 입력 순서를 최근 회비 납부일 → 회비 금액 → 회원권 만료일(자동 계산, 수정 가능) → 매월 납부 예정일로 재배치
   - 4자리 번호 출석은 파일을 그대로 열어도(file://) 바로 동작합니다.
   - 얼굴 인식은 https:// 주소에서 사이트에 함께 올린 face-api.min.js(vendor/)와 모델(models/)을 먼저 불러오고,
     실패하면 CDN(jsDelivr → unpkg)으로 넘어가 동작합니다. (v2.3까지는 CDN만 사용)
@@ -335,6 +344,9 @@ body.no-mirror .cam-preview video{transform:none}
 .m-name{font-weight:900;font-size:1.06rem;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .m-sub{font-size:.85rem;color:var(--dim);display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:5px}
 .m-memo{font-size:.82rem;color:var(--dim2);margin-top:4px}
+.m-phone{font-size:.86rem;margin-top:5px}
+.m-phone-link{display:inline-flex;align-items:center;gap:4px;color:var(--gold2);font-weight:700;text-decoration:none;border-bottom:1px dashed var(--gold-dim);padding:1px 2px;border-radius:4px;font-variant-numeric:tabular-nums}
+.m-phone-link:hover,.m-phone-link:active{color:#fff;background:#2a2211;border-bottom-color:var(--gold2)}
 .m-actions{display:flex;gap:8px;flex-wrap:wrap}
 .chip{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:.74rem;font-weight:800;border:1px solid var(--line2);background:#1d222b;color:var(--dim);white-space:nowrap}
 .chip.gold,.chip.sample{background:#2a2211;border-color:var(--gold-dim);color:var(--gold2)}
@@ -692,7 +704,7 @@ body.no-mirror .cam-preview video{transform:none}
     </section>
   </main>
 
-  <footer class="footer-line">제왕회관 출석 관리 v2.7 · 🔒 이 기기·관장님 구글 시트에만 저장</footer>
+  <footer class="footer-line">제왕회관 출석 관리 v2.7.1 · 🔒 이 기기·관장님 구글 시트에만 저장</footer>
 </div>
 
 <!-- ============ 출석 결과 오버레이 ============ -->
@@ -791,6 +803,7 @@ body.no-mirror .cam-preview video{transform:none}
             <div class="form-grid">
               <label class="field"><span>이름 *</span><input id="mfName" type="text" maxlength="20" placeholder="예: 홍길동" required></label>
               <label class="field"><span>휴대폰 뒷자리 4자리 *</span><input id="mfCode" type="text" inputmode="numeric" maxlength="4" placeholder="예: 1234" required></label>
+              <label class="field"><span>전체 연락처 (선택 · 관장님만 보기)</span><input id="mfPhoneFull" type="tel" inputmode="tel" maxlength="13" placeholder="예: 010-1234-5678" autocomplete="off"></label>
               <label class="field"><span>소속·반 (선택)</span><input id="mfGroup" type="text" list="groupList" maxlength="20" placeholder="예: 일반부, 초등부">
                 <datalist id="groupList"><option value="일반부"></option><option value="초등부"></option><option value="중등부"></option><option value="선수부"></option><option value="취미부"></option></datalist>
               </label>
@@ -807,9 +820,9 @@ body.no-mirror .cam-preview video{transform:none}
                 <div class="plan-groups" id="mfPlanGroup" role="group" aria-label="등록 기간 선택"></div>
                 <span class="plan-hint" id="mfPlanHint">정회원: 3개월납 420,000원 · 6개월납 780,000원 · 1년납 1,440,000원 · 2년납 2,640,000원 · 3년납 3,600,000원 · 4년납(평생회원권) 4,320,000원 / 준회원: 일납 40,000원 · 커플 일납 60,000원 · 1개월 이용권 150,000원 (금액은 자유롭게 수정할 수 있어요)</span>
               </div>
-              <label class="field"><span>회원권 만료일 (선택)</span><input id="mfExpiry" type="date"></label>
               <label class="field"><span>최근 회비 납부일 (선택)</span><input id="mfPayDate" type="date"></label>
               <label class="field"><span>회비 금액 (원, 선택)</span><input id="mfFeeAmount" type="number" inputmode="numeric" min="0" step="1000" placeholder="예: 150000"></label>
+              <label class="field"><span>회원권 만료일 (자동 계산, 수정 가능)</span><input id="mfExpiry" type="date"></label>
               <label class="field"><span>매월 납부 예정일 (선택)</span><input id="mfPayDay" type="number" inputmode="numeric" min="1" max="31" step="1" placeholder="비우면 납부일과 같은 날"></label>
               <label class="field"><span>납부 방법/메모 (선택)</span><input id="mfPayNote" type="text" maxlength="40" placeholder="예: 계좌이체 / 카드 / 현금"></label>
               <label class="field wide"><span>메모 (선택)</span><input id="mfMemo" type="text" maxlength="60" placeholder="예: 주 3회, 형제 등록"></label>
@@ -821,7 +834,7 @@ body.no-mirror .cam-preview video{transform:none}
             </div>
           </form>
           <div class="member-search">
-            <input id="memberSearch" type="search" placeholder="🔍 이름 · 관번 · 뒷자리 · 소속 검색 (예: 390-1)" aria-label="수련생 검색" autocomplete="off">
+            <input id="memberSearch" type="search" placeholder="🔍 이름 · 관번 · 뒷자리 · 연락처 · 소속 검색 (예: 390-1, 010-1234-5678)" aria-label="수련생 검색" autocomplete="off">
             <button type="button" class="btn sm ghost" id="btnMemberSearchClear" hidden>지우기</button>
           </div>
           <div class="list-head"><h3 class="sec-title" style="margin:0">수련생 목록</h3><span id="memberListSummary" class="dim small"></span></div>
@@ -874,7 +887,7 @@ body.no-mirror .cam-preview video{transform:none}
               <p>모든 출석 기록을 엑셀에서 바로 열 수 있는 CSV 파일로 저장합니다. (날짜, 시간, 이름, 뒷자리, 방법, 메모, 관번, 입관일)</p>
               <div class="form-actions" style="margin:0">
                 <button type="button" class="btn gold big" id="btnCsv">⬇️ 출석 CSV 내보내기</button>
-                <button type="button" class="btn ghost big" id="btnMemberCsv">🪪 수련생 명단 CSV (관번·입관일)</button>
+                <button type="button" class="btn ghost big" id="btnMemberCsv">🪪 수련생 명단 CSV (관번·입관일·연락처)</button>
               </div>
             </div>
             <div class="bk-card">
@@ -1103,7 +1116,7 @@ body.no-mirror .cam-preview video{transform:none}
   /* =====================================================================
      0. 상수 · 유틸
      ===================================================================== */
-  const APP_VERSION = '2.7';   // v2.7: 수련생 관번(memberNo)·입관일(joinDate) 추가 + 관번 검색 + 수련생 명단 CSV
+  const APP_VERSION = '2.7.1';   // v2.7.1: 관장님 전용 전체 연락처(phoneFull) — 자동 하이픈·뒷자리 자동 채움·tel: 링크·검색·CSV·JSON·시트 19열
   const CODE_IDLE_RETURN_MS = 30000;   // v2.5: 번호 키패드에서 30초 입력이 없으면 얼굴 인식 메인으로 자동 복귀
   const STORAGE_KEY = 'jewang_attendance_kiosk_v1';
   const CAMERA_KEY = 'jewang_attendance_kiosk_camera';   // v2.4: 관장님이 고른 카메라 deviceId (이 기기에만)
@@ -2029,6 +2042,37 @@ body.no-mirror .cam-preview video{transform:none}
     const ten = memberTenureLabel(m.joinDate);
     return '<span class="chip join">입관 ' + esc(m.joinDate) + (ten ? ' · ' + esc(ten) : '') + '</span>';
   }
+  /* v2.7.1: 전체 연락처(phoneFull · 관장님 관리 화면 전용) 도우미 — 숫자만 입력해도 자동 하이픈 · tel: 링크 · 검색용 */
+  function phoneDigits(v) { return String(v == null ? '' : v).replace(/\D/g, ''); }
+  function formatPhoneKR(v) {
+    const raw = String(v == null ? '' : v).trim();
+    if (!raw) return '';
+    const d = phoneDigits(raw);
+    if (!d) return '';
+    if (d.length > 11) return raw;                        // 해외번호 등은 무리하게 자르거나 바꾸지 않고 그대로
+    if (d.indexOf('02') === 0) {                          // 서울 02 — 9자리 02-XXX-XXXX · 10자리 02-XXXX-XXXX
+      if (d.length <= 2) return d;
+      if (d.length <= 5) return '02-' + d.slice(2);
+      if (d.length <= 9) return '02-' + d.slice(2, 5) + '-' + d.slice(5);
+      return '02-' + d.slice(2, 6) + '-' + d.slice(6);
+    }
+    if (/^1[5-9]\d\d/.test(d)) {                         // 대표번호 1588-1234 · 1899-0000 (8자리)
+      return d.length <= 4 ? d : (d.slice(0, 4) + '-' + d.slice(4, 8));
+    }
+    if (d.length <= 3) return d;
+    if (d.length <= 6) return d.slice(0, 3) + '-' + d.slice(3);
+    if (d.length <= 9) return d.slice(0, 3) + '-' + d.slice(3, 7) + (d.length > 7 ? '-' + d.slice(7) : '');
+    if (d.length === 10) return d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6);   // 10자리 3-3-4
+    return d.slice(0, 3) + '-' + d.slice(3, 7) + '-' + d.slice(7);                      // 11자리 3-4-4 (010-1234-5678)
+  }
+  function phoneFullNorm(v) { const raw = String(v == null ? '' : v).trim(); return raw ? formatPhoneKR(raw) : ''; }
+  function phoneTelHref(v) { const d = phoneDigits(v); return d ? ('tel:' + d) : ''; }
+  function phoneLast4(v) {
+    const d = phoneDigits(v);
+    if (d.length < 4) return '';
+    if (!(d.length === 8 || d.length === 9 || d.length === 10 || d.length === 11)) return '';
+    return d.slice(-4);
+  }
   function fmtWon(n) { return Number(n || 0).toLocaleString('ko-KR') + '원'; }
   function fmtDateKR(dateStr) {
     const d = parseDateKey(dateStr);
@@ -2138,6 +2182,7 @@ body.no-mirror .cam-preview video{transform:none}
       memberNo: String(m.memberNo == null ? '' : m.memberNo).trim(),   // v2.7: 관번 (기수-입관순서, 예 1-1 · 390-1)
       joinDate: payValid(m.joinDate),                                  // v2.7: 입관일 YYYY-MM-DD (선택)
       memberGrade: (m.memberGrade === '정회원' || m.memberGrade === '준회원') ? m.memberGrade : '',   // v2.7: 회원 등급 (정회원 / 준회원)
+      phoneFull: phoneFullNorm(m.phoneFull),                           // v2.7.1: 전체 연락처 (선택 · 관장님 관리 화면 전용, 옛 데이터·옛 백업은 빈 값)
       memo: String(m.memo || ''),
       expiry: /^\d{4}-\d{2}-\d{2}$/.test(String(m.expiry || '')) ? String(m.expiry) : '',
       payDate: payValid(m.payDate),
@@ -3564,6 +3609,7 @@ body.no-mirror .cam-preview video{transform:none}
   let memberQuery = '';   // v2.7: 수련생 검색어 (이름·관번·뒷자리·소속·메모)
   let mfPlanKey = 'm1';        // v2.7: 수련생 폼 등록 요금제 (PLAN_DEFAULTS 키)
   let mfExpiryManual = false;  // v2.7: 만료일을 직접 수정했는지 (true면 기간 버튼을 누르기 전까지 자동 계산으로 덮지 않음)
+  let mfCodeAuto = false;      // v2.7.1: 휴대폰 뒷자리 4자리를 전체 연락처에서 자동으로 채웠는지 (true일 때만 연락처 변경 시 다시 채움)
   let recDate = todayKey();
   let pinBuffer = '';
   let faceJustRegistered = false;
@@ -3682,15 +3728,20 @@ body.no-mirror .cam-preview video{transform:none}
     renderMemberList();
   }
   /* v2.7: 수련생 검색 — 이름·관번·뒷자리·소속·메모·입관일. '관번 390-1'처럼 관번이라고 써도 찾습니다. */
+  /* v2.7.1: 전체 연락처(phoneFull)도 하이픈 있든 없든 검색 (5678 · 12345678 · 010-1234-5678) */
   function memberMatchesQuery(m, query) {
     const raw = String(query || '').trim().toLowerCase();
     if (!raw) return true;
-    const hay = [m.name, cleanName(m.name), m.memberNo || '', m.memberGrade || '', m.code4 || '', m.group || '', m.memo || '', m.joinDate || ''].join(' ').toLowerCase();
+    const phoneFull = String(m.phoneFull || '');
+    const phoneFlat = phoneDigits(phoneFull);   // 하이픈·공백 뺀 전화번호 숫자만
+    const hay = [m.name, cleanName(m.name), m.memberNo || '', m.memberGrade || '', m.code4 || '', m.group || '', m.memo || '', m.joinDate || '', phoneFull].join(' ').toLowerCase();
     const tokens = raw.split(/\s+/).filter(Boolean);
     for (let i = 0; i < tokens.length; i++) {
       const t = tokens[i].replace(/^관번[:：]?/, '').replace(/^#/, '');
       if (!t) continue;
-      if (hay.indexOf(t) < 0) return false;
+      const tc = t.replace(/[^\d+]/g, '');
+      const phoneLike = tc.length >= 4 && /^[\d+\-\s()]+$/.test(t);   // 전화번호처럼 숫자·하이픈만 있는 검색어일 때만 하이픈 뗀 번호로도 비교
+      if (hay.indexOf(t) < 0 && !(phoneLike && phoneFlat && phoneFlat.indexOf(tc) >= 0)) return false;
     }
     return true;
   }
@@ -3711,7 +3762,7 @@ body.no-mirror .cam-preview video{transform:none}
       return;
     }
     if (!members.length) {
-      list.innerHTML = '<div class="empty">' + esc(memberQuery) + ' 검색 결과가 없어요. (이름 · 관번 · 뒷자리 · 소속으로 찾아보세요)</div>';
+      list.innerHTML = '<div class="empty">' + esc(memberQuery) + ' 검색 결과가 없어요. (이름 · 관번 · 뒷자리 · 연락처 · 소속으로 찾아보세요)</div>';
       return;
     }
     list.innerHTML = members.map(function (m) {
@@ -3721,11 +3772,14 @@ body.no-mirror .cam-preview video{transform:none}
       const sampleChip = (m.sample && m.name.indexOf('샘플') < 0) ? ' <span class="chip gold">샘플</span>' : '';
       const memberNoChip = m.memberNo ? '<span class="chip memberno">관번 ' + esc(m.memberNo) + '</span>' : '';
       const gradeChip = m.memberGrade === '정회원' ? '<span class="chip grade-jeong">정회원</span>' : (m.memberGrade === '준회원' ? '<span class="chip grade-jun">준회원</span>' : '');
+      // v2.7.1: 관장님 관리 탭(수련생 카드)에만 전체 연락처 표시 — 누르면 전화 걸기(tel:). 출석 화면에는 절대 표시하지 않음
+      const phoneLine = m.phoneFull ? '<div class="m-phone"><a class="m-phone-link" href="' + esc(phoneTelHref(m.phoneFull)) + '" aria-label="' + esc(cleanName(m.name)) + '님께 전화 걸기 ' + esc(m.phoneFull) + '">📞 ' + esc(m.phoneFull) + '</a></div>' : '';
       return '<div class="member-card" data-id="' + esc(m.id) + '">' +
         '<div class="m-main">' +
           '<div class="m-name">' + esc(m.name) + gradeChip + memberNoChip + sampleChip + (m.group ? ' <span class="chip group">' + esc(m.group) + '</span>' : '') + '</div>' +
           '<div class="m-sub">뒷자리 <b class="gold">' + esc(m.code4 || '----') + '</b> ' + joinDateChip(m) + ' ' + faceChip + ' ' + consentChip + ' ' + expiryChip(m) + '</div>' +
           '<div class="m-sub m-fee-chips">' + memberFeeChips(m) + '</div>' +
+          phoneLine +
           (m.memo ? '<div class="m-memo">' + esc(m.memo) + '</div>' : '') +
         '</div>' +
         '<div class="m-actions">' +
@@ -3797,11 +3851,12 @@ body.no-mirror .cam-preview video{transform:none}
   }
   function resetMemberForm() {
     memberEditId = null;
-    mfPlanKey = 'm1'; mfExpiryManual = false;
+    mfPlanKey = 'm1'; mfExpiryManual = false; mfCodeAuto = false;
     setMfGrade('준회원');
     paintPlanGroup($('#mfPlanGroup'), 'm1');
     const t = $('#memberFormTitle'); if (t) t.textContent = '새 수련생 등록';
-    ['mfName', 'mfCode', 'mfGroup', 'mfMemo', 'mfPayDate', 'mfFeeAmount', 'mfPayDay', 'mfPayNote', 'mfMemberNo', 'mfJoinDate'].forEach(function (id) { const el = document.getElementById(id); if (el) el.value = ''; });
+    ['mfName', 'mfCode', 'mfPhoneFull', 'mfGroup', 'mfMemo', 'mfPayDate', 'mfFeeAmount', 'mfPayDay', 'mfPayNote', 'mfMemberNo', 'mfJoinDate'].forEach(function (id) { const el = document.getElementById(id); if (el) el.value = ''; });
+    mfCodeAuto = false;
     const exp = $('#mfExpiry'); if (exp) exp.value = '';
     const cons = $('#mfConsent'); if (cons) cons.checked = false;
     const save = $('#mfSave'); if (save) save.textContent = '수련생 저장';
@@ -3814,6 +3869,8 @@ body.no-mirror .cam-preview video{transform:none}
     $('#memberFormTitle').textContent = '수련생 수정 — ' + m.name;
     $('#mfName').value = m.name;
     $('#mfCode').value = m.code4;
+    $('#mfPhoneFull').value = m.phoneFull || '';
+    mfCodeAuto = false;
     $('#mfGroup').value = m.group || '';
     $('#mfMemberNo').value = m.memberNo || '';
     $('#mfJoinDate').value = m.joinDate || '';
@@ -3835,7 +3892,9 @@ body.no-mirror .cam-preview video{transform:none}
   }
   function saveMemberForm() {
     const name = $('#mfName').value.trim();
-    const code4 = $('#mfCode').value.replace(/\D/g, '').slice(0, 4);
+    let code4 = $('#mfCode').value.replace(/\D/g, '').slice(0, 4);
+    const phoneFull = phoneFullNorm($('#mfPhoneFull').value);   // v2.7.1: 전체 연락처 (관장님만 보기 · 선택 · 자동 하이픈)
+    if (phoneFull && $('#mfPhoneFull').value !== phoneFull) $('#mfPhoneFull').value = phoneFull;
     const group = $('#mfGroup').value.trim();
     const memberGrade = $('#mfGrade').value === '정회원' ? '정회원' : '준회원';
     const memberNo = $('#mfMemberNo').value.trim();   // v2.7: 관번 — 앞뒤 공백 제거
@@ -3862,6 +3921,7 @@ body.no-mirror .cam-preview video{transform:none}
     }
     const consent = $('#mfConsent').checked;
     if (!name) { toast('이름을 입력해 주세요.', 'error'); $('#mfName').focus(); return; }
+    if (!/^\d{4}$/.test(code4) && phoneLast4(phoneFull)) { code4 = phoneLast4(phoneFull); $('#mfCode').value = code4; }
     if (!/^\d{4}$/.test(code4)) { toast('휴대폰 뒷자리 4자리(숫자)를 입력해 주세요.', 'error'); $('#mfCode').focus(); return; }
     const dups = state.members.filter(function (m) { return m.code4 === code4 && m.id !== memberEditId; });
     const dupNote = dups.length ? (' (같은 뒷자리 회원 ' + dups.length + '명 — 출석 때 이름 선택 화면이 나와요)') : '';
@@ -3870,7 +3930,7 @@ body.no-mirror .cam-preview video{transform:none}
       if (!m) { toast('수련생을 찾을 수 없어요.', 'error'); return; }
       let cleared = false;
       if (!consent && m.faceDescriptors && m.faceDescriptors.length) { m.faceDescriptors = []; m.faceRegisteredAt = null; cleared = true; }
-      m.name = name; m.code4 = code4; m.group = group; m.memberGrade = memberGrade; m.memberNo = memberNo; m.joinDate = joinDate; m.expiry = expiry; m.memo = memo; m.biometricConsent = consent;
+      m.name = name; m.code4 = code4; m.group = group; m.memberGrade = memberGrade; m.memberNo = memberNo; m.joinDate = joinDate; m.phoneFull = phoneFull; m.expiry = expiry; m.memo = memo; m.biometricConsent = consent;
       m.payDate = payDate; m.payDay = payDay; m.feeAmount = feeAmount; m.payNote = payNote;
       saveState();
       syncOnMemberSaved(m);
@@ -3879,7 +3939,7 @@ body.no-mirror .cam-preview video{transform:none}
       toast(cleared ? (cleanName(name) + '님 정보를 수정했어요. 동의를 해제해 얼굴 정보도 삭제했어요.' + dupNote)
         : (cleanName(name) + '님 정보를 수정했어요.' + dupNote), 'success');
     } else {
-      const m = normalizeMember({ id: uid(), name: name, code4: code4, group: group, memberGrade: memberGrade, memberNo: memberNo, joinDate: joinDate, memo: memo, expiry: expiry,
+      const m = normalizeMember({ id: uid(), name: name, code4: code4, group: group, memberGrade: memberGrade, memberNo: memberNo, joinDate: joinDate, phoneFull: phoneFull, memo: memo, expiry: expiry,
         payDate: payDate, payDay: payDay, feeAmount: feeAmount, payNote: payNote, payments: [],
         biometricConsent: consent, sample: false, createdAt: new Date().toISOString() });
       state.members.push(m);
@@ -4221,12 +4281,12 @@ body.no-mirror .cam-preview video{transform:none}
     return '\uFEFF' + rows.map(function (row) { return row.map(csvCell).join(','); }).join('\r\n') + '\r\n';
   }
   function buildMemberCsv() {
-    const rows = [['관번', '이름', '회원 등급', '뒷자리', '소속·반', '입관일', '수련기간', '회원권 만료일', '최근 회비 납부일', '회비 금액', '회비 기간', '매월 납부일', '납부 방법/메모', '메모']];
+    const rows = [['관번', '이름', '회원 등급', '뒷자리', '소속·반', '입관일', '수련기간', '회원권 만료일', '최근 회비 납부일', '회비 금액', '회비 기간', '매월 납부일', '납부 방법/메모', '메모', '전체연락처']];
     state.members.slice().sort(function (a, b) {
       return ((a.sample ? 1 : 0) - (b.sample ? 1 : 0)) || String(a.memberNo || '\uffff').localeCompare(String(b.memberNo || '\uffff'), 'ko') || a.name.localeCompare(b.name, 'ko');
     }).forEach(function (m) {
       const planKey = memberPlanKey(m);
-      rows.push([m.memberNo || '', m.name, m.memberGrade || '', m.code4 || '', m.group || '', m.joinDate || '', m.joinDate ? memberTenureLabel(m.joinDate) : '', m.expiry || '', m.payDate || '', m.feeAmount > 0 ? m.feeAmount : 0, planKey ? planBadgeLabel(planKey) : '', m.payDay || '', m.payNote || '', m.memo || '']);
+      rows.push([m.memberNo || '', m.name, m.memberGrade || '', m.code4 || '', m.group || '', m.joinDate || '', m.joinDate ? memberTenureLabel(m.joinDate) : '', m.expiry || '', m.payDate || '', m.feeAmount > 0 ? m.feeAmount : 0, planKey ? planBadgeLabel(planKey) : '', m.payDay || '', m.payNote || '', m.memo || '', m.phoneFull || '']);
     });
     return '\uFEFF' + rows.map(function (row) { return row.map(csvCell).join(','); }).join('\r\n') + '\r\n';
   }
@@ -4879,6 +4939,24 @@ body.no-mirror .cam-preview video{transform:none}
     $('#mfCode').addEventListener('input', function (e) {
       const v = e.target.value.replace(/\D/g, '').slice(0, 4);
       if (e.target.value !== v) e.target.value = v;
+      mfCodeAuto = false;   // v2.7.1: 사용자가 직접 입력·수정한 뒷자리는 전체 연락처로 덮어쓰지 않음
+    });
+    // v2.7.1: 전체 연락처 — 숫자만 입력해도 자동 하이픈 + 뒷자리 4자리 자동 채움(뒷자리 칸이 비어 있거나 자동으로 채운 값일 때만)
+    $('#mfPhoneFull').addEventListener('input', function (e) {
+      const el = e.target;
+      const formatted = formatPhoneKR(el.value);
+      if (el.value !== formatted) el.value = formatted;
+      const codeEl = $('#mfCode');
+      if (!codeEl) return;
+      const cur = codeEl.value.replace(/\D/g, '');
+      if (cur !== '' && !mfCodeAuto) return;
+      const last4 = phoneLast4(formatted);
+      if (last4) { codeEl.value = last4; mfCodeAuto = true; }
+      else if (mfCodeAuto) { codeEl.value = ''; mfCodeAuto = false; }
+    });
+    $('#mfPhoneFull').addEventListener('blur', function (e) {
+      const formatted = formatPhoneKR(e.target.value);
+      if (e.target.value !== formatted) e.target.value = formatted;
     });
     // v2.7: 수련생 폼 회비 기간 버튼 · 회원 등급 자동 전환 · 납부일 변경 시 만료일 자동 계산 · 만료일 직접 수정은 존중
     $('#mfPlanGroup').addEventListener('click', function (e) {
@@ -4988,7 +5066,7 @@ body.no-mirror .cam-preview video{transform:none}
     });
     $('#btnMemberCsv').addEventListener('click', function () {
       downloadText('제왕회관_수련생명단_' + todayKey() + '.csv', buildMemberCsv(), 'text/csv;charset=utf-8');
-      toast('수련생 명단 ' + state.members.length + '명을 CSV로 저장했어요. (관번·입관일 포함)', 'success');
+      toast('수련생 명단 ' + state.members.length + '명을 CSV로 저장했어요. (관번·입관일·전체 연락처 포함)', 'success');
     });
     $('#btnJson').addEventListener('click', function () {
       downloadText('제왕회관_출석관리_백업_' + todayKey() + '.json', buildBackupJson(), 'application/json;charset=utf-8');
@@ -5187,7 +5265,7 @@ body.no-mirror .cam-preview video{transform:none}
   /* ---------- 이 기기 데이터 → 시트로 보낼 모양(그대로 JSON) ---------- */
   function wireMember(m, updatedAt) {
     return {
-      id: m.id, name: m.name, code4: m.code4 || '', group: m.group || '', memberNo: m.memberNo || '', joinDate: m.joinDate || '', memberGrade: m.memberGrade || '', expiry: m.expiry || '',
+      id: m.id, name: m.name, code4: m.code4 || '', group: m.group || '', memberNo: m.memberNo || '', joinDate: m.joinDate || '', memberGrade: m.memberGrade || '', phoneFull: m.phoneFull || '', expiry: m.expiry || '',
       payDate: m.payDate || '', payDay: m.payDay || '', feeAmount: Number(m.feeAmount) || 0,
       payNote: m.payNote || '', memo: m.memo || '', biometricConsent: !!m.biometricConsent,
       faceDescriptors: Array.isArray(m.faceDescriptors) ? m.faceDescriptors : [],
@@ -5228,7 +5306,7 @@ body.no-mirror .cam-preview video{transform:none}
   /* ---------- 시트에서 받은 데이터 → 이 기기 데이터로 합치기 ---------- */
   function memberFromWire(w) {
     return normalizeMember({
-      id: w.id, name: w.name, code4: w.code4, group: w.group, memberNo: w.memberNo, joinDate: w.joinDate, memberGrade: w.memberGrade, memo: w.memo, expiry: w.expiry,
+      id: w.id, name: w.name, code4: w.code4, group: w.group, memberNo: w.memberNo, joinDate: w.joinDate, memberGrade: w.memberGrade, phoneFull: w.phoneFull, memo: w.memo, expiry: w.expiry,
       payDate: w.payDate, payDay: w.payDay, feeAmount: w.feeAmount, payNote: w.payNote, payments: [],
       biometricConsent: !!w.biometricConsent, faceDescriptors: w.faceDescriptors,
       faceRegisteredAt: w.faceRegisteredAt || null, sample: false,

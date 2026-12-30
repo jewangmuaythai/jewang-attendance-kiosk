@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#111317">
-<meta name="description" content="제왕회관 출석 관리 v2.7.1 — 수련생 관번(기수-입관순서)·입관일·회원 등급(정회원/준회원)·전체 연락처(관장님만 보기: 자동 하이픈·뒷자리 자동 채움·tel: 전화 걸기·검색·CSV·JSON·시트 phoneFull 19열) 관리 + 등급별 회비 기간 선택(정회원: 3개월납 420,000원 · 6개월납 780,000원 · 1년납 1,440,000원 · 2년납 2,640,000원 · 3년납 3,600,000원 · 4년납(평생회원권) 4,320,000원 / 준회원: 일납 40,000원 · 커플 일납(2인1조) 60,000원 · 1개월 이용권 200,000원) + 납부 기간 선택 + 수련생 검색(관번·이름·뒷자리) + 수련생 명단 CSV + 구글 시트 memberNo·joinDate·memberGrade·phoneFull + 수련생 셀프 얼굴 등록(출석 완료 화면의 🙋 내 얼굴 등록하기) + 얼굴 인식 풀스크린 메인 + 구석의 작은 번호 출석 보조 버튼(5개국어) + 출석 완료 회비 납부일·D-day 조용한 안내 카드 + 회비 납부 관리 + 구글 시트 실시간 연동 + 5개국어(KO·EN·TH·ZH·JA) 화면·내장 음성 + 원클릭 자동 연결(URL #해시) + 출석 완료 랜덤 응원 멘트 5종 + 얼굴 모델 내장(CDN 없이 동작)·카메라 선택(가상 카메라 자동 회피)·한국어 출석 완료 AI 음성 MP3 5종·화면 6.2초 자동 닫힘·언어 버튼=5개국어 출석 안내 음성.">
+<meta name="description" content="제왕회관 출석 관리 v2.8.0 — 수련생 관번(기수-입관순서)·입관일·회원 등급(정회원/준회원)·전체 연락처(관장님만 보기: 자동 하이픈·뒷자리 자동 채움·tel: 전화 걸기·검색·CSV·JSON·시트 phoneFull 19열) 관리 + 등급별 회비 기간 선택(정회원: 3개월납 420,000원 · 6개월납 780,000원 · 1년납 1,440,000원 · 2년납 2,640,000원 · 3년납 3,600,000원 · 4년납(평생회원권) 4,320,000원 / 준회원: 일납 40,000원 · 커플 일납(2인1조) 60,000원 · 1개월 이용권 200,000원) + 납부 기간 선택 + 수련생 검색(관번·이름·뒷자리) + 수련생 명단 CSV + 구글 시트 memberNo·joinDate·memberGrade·phoneFull + 수련생 셀프 얼굴 등록(출석 완료 화면의 🙋 내 얼굴 등록하기) + 얼굴 인식 풀스크린 메인 + 구석의 작은 번호 출석 보조 버튼(5개국어) + 출석 완료 회비 납부일·D-day 조용한 안내 카드 + 회비 납부 관리 + 구글 시트 실시간 연동 + 5개국어(KO·EN·TH·ZH·JA) 화면·내장 음성 + 원클릭 자동 연결(URL #해시) + 출석 완료 랜덤 응원 멘트 5종 + 얼굴 모델 내장(CDN 없이 동작)·카메라 선택(가상 카메라 자동 회피)·한국어 출석 완료 AI 음성 MP3 5종·화면 6.2초 자동 닫힘·언어 버튼=5개국어 출석 안내 음성 + 보호자 카카오톡 출석 알림 준비(알리고 알림톡: 보호자 휴대폰 parentPhone·알림 ON/OFF parentNotify·출석 인증 사진 동의 parentPhotoConsent, 출석 화면 비노출, 동의 시 480px JPEG 스냅샷 첨부 · 3일 뒤 자동 삭제) + 구글 시트 수련생 22열(T~V).">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>제왕회관 출석 관리</title>
 <!--
-  제왕회관 출석 관리 v2.7.1
+  제왕회관 출석 관리 v2.8.0
   - 단일 HTML 파일 + 내장 얼굴 모델(vendor/ · models/) · 0원 (외부 서버 없음)
   - 이 기기 localStorage에 즉시 저장 + (설정 시) 관장님 구글 시트 「제왕회관 출석·회비부」로 실시간 동기화
     · 앱스 스크립트 웹 앱 URL + 비밀 동기화 토큰을 [관장님 관리 → 설정 → ☁️ 구글 시트 실시간 연동]에 넣으면 켜짐
@@ -114,6 +114,19 @@
              · (같은 날 추가 UX 정리) 수련생 폼의 회비 입력 순서를 최근 회비 납부일 → 회비 금액 → 회원권 만료일(자동 계산, 수정 가능) → 매월 납부 예정일로 재배치
   - v2.7.1 회비표 갱신 (관장님 확정 2026-12-30): 준회원 1개월 이용권 공식 금액 200,000원 (PLAN_DEFAULTS m1 · 메타 설명·안내 문구·주석)
              · 다른 요금제 8종·기능·로직·UI·시트 연동·5개국어·모델·음성은 그대로 (버전 표기 v2.7.1 유지)
+  - v2.8.0 추가 (관장님 결정 2026-12-31): 💬 보호자 카카오톡 출석 알림(알리고 알림톡) 연동 준비 + 출석 인증 사진 보기 버튼
+             · 수련생 등록/수정 폼(관장님 관리에만)에 보호자 설정 3가지 — 전부 선택·기본 OFF
+               · 보호자 휴대폰 번호 parentPhone (숫자만 입력해도 자동 하이픈 · 출석 화면·결과·음성에는 절대 미노출)
+               · 보호자 카카오톡 출석 알림 parentNotify 체크박스 (기본 OFF)
+               · 출석 인증 사진 전송 동의 parentPhotoConsent 체크박스 (기본 OFF — 체크 안 하면 사진 캡처·사진 링크 없이 글만)
+             · 출석 성공 순간(얼굴 인식 또는 4자리 번호 — parentNotify=true && 보호자 번호가 있을 때만):
+               · 카메라(#kioskVideo)가 활성 상태이고 사진 동의(parentPhotoConsent)가 켜져 있으면 작은 JPEG 스냅샷(최대 480px · q=0.6 · Base64)을 만들어
+                 checkin 요청 payload 에 photoBase64 로 함께 실어 비동기 전송(출석 화면은 그대로 즉시 완료 · 캡처 실패해도 출석은 정상 완료)
+               · 사진이 없거나 캡처에 실패하면 photoBase64 없이 checkin 만 전송 (알림톡은 글만)
+             · 구글 시트 '수련생' 탭 맨 오른쪽에 T=parentPhone · U=parentNotify · V=parentPhotoConsent 3칸 추가 (기존 A~S 19칸·값 그대로)
+             · push_all·upsert_member·pull·JSON 백업/복원에 3필드 포함 (옛 데이터·옛 백업은 빈 값·OFF 로 안전 복원)
+             · 실제 알리고 키·발신번호·템플릿 코드는 이 파일에 없고 Apps Script 스크립트 속성에만 저장 (미설정이면 서버가 알림을 조용히 건너뜀 → 지금 동작 100% 그대로)
+             · 수련생 목록 카드(관장님 관리 탭)에만 🔔 보호자 알림 배지·보호자 번호 표시
   - 4자리 번호 출석은 파일을 그대로 열어도(file://) 바로 동작합니다.
   - 얼굴 인식은 https:// 주소에서 사이트에 함께 올린 face-api.min.js(vendor/)와 모델(models/)을 먼저 불러오고,
     실패하면 CDN(jsDelivr → unpkg)으로 넘어가 동작합니다. (v2.3까지는 CDN만 사용)
@@ -349,6 +362,7 @@ body.no-mirror .cam-preview video{transform:none}
 .m-phone{font-size:.86rem;margin-top:5px}
 .m-phone-link{display:inline-flex;align-items:center;gap:4px;color:var(--gold2);font-weight:700;text-decoration:none;border-bottom:1px dashed var(--gold-dim);padding:1px 2px;border-radius:4px;font-variant-numeric:tabular-nums}
 .m-phone-link:hover,.m-phone-link:active{color:#fff;background:#2a2211;border-bottom-color:var(--gold2)}
+.m-parent-phone{color:var(--gold2);font-weight:700;font-variant-numeric:tabular-nums}
 .m-actions{display:flex;gap:8px;flex-wrap:wrap}
 .chip{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:.74rem;font-weight:800;border:1px solid var(--line2);background:#1d222b;color:var(--dim);white-space:nowrap}
 .chip.gold,.chip.sample{background:#2a2211;border-color:var(--gold-dim);color:var(--gold2)}
@@ -706,7 +720,7 @@ body.no-mirror .cam-preview video{transform:none}
     </section>
   </main>
 
-  <footer class="footer-line">제왕회관 출석 관리 v2.7.1 · 🔒 이 기기·관장님 구글 시트에만 저장</footer>
+  <footer class="footer-line">제왕회관 출석 관리 v2.8.0 · 🔒 이 기기·관장님 구글 시트에만 저장</footer>
 </div>
 
 <!-- ============ 출석 결과 오버레이 ============ -->
@@ -828,6 +842,9 @@ body.no-mirror .cam-preview video{transform:none}
               <label class="field"><span>매월 납부 예정일 (선택)</span><input id="mfPayDay" type="number" inputmode="numeric" min="1" max="31" step="1" placeholder="비우면 납부일과 같은 날"></label>
               <label class="field"><span>납부 방법/메모 (선택)</span><input id="mfPayNote" type="text" maxlength="40" placeholder="예: 계좌이체 / 카드 / 현금"></label>
               <label class="field wide"><span>메모 (선택)</span><input id="mfMemo" type="text" maxlength="60" placeholder="예: 주 3회, 형제 등록"></label>
+              <label class="field"><span>보호자 휴대폰 번호 (선택 · 출석 알림 전용)</span><input id="mfParentPhone" type="tel" inputmode="tel" maxlength="13" placeholder="예: 010-1234-5678" autocomplete="off"></label>
+              <label class="checkbox-line wide"><input id="mfParentNotify" type="checkbox"><span><b>보호자 카카오톡 출석 알림</b> — 출석하면 보호자 휴대폰으로 카카오 알림톡을 보냅니다. (기본 꺼짐 · 알리고 설정이 끝난 뒤 동작하며, 보호자 번호는 출석 화면에 표시되지 않습니다)</span></label>
+              <label class="checkbox-line wide"><input id="mfParentPhotoConsent" type="checkbox"><span><b>출석 인증 사진 전송에 동의합니다.</b> — 알림톡의 [인증 사진 보기] 버튼으로 출석 순간 사진을 보여 줍니다. 사진은 임시 폴더에 보관되고 3일 뒤 자동 삭제됩니다. (동의하지 않으면 글만 발송 · 미성년자는 보호자 동의를 받아 주세요)</span></label>
               <label class="checkbox-line wide"><input id="mfConsent" type="checkbox"><span><b>생체정보(얼굴) 수집·이용에 동의합니다.</b> — 얼굴 등록에 필요합니다. 개인정보보호법상 얼굴 같은 생체정보는 <b>민감정보</b>라 <b>별도 동의</b>가 필요해요. 얼굴 정보는 이 기기에만 저장되고 밖으로 보내지 않습니다. (서면 동의서를 함께 받아 두시길 권합니다)</span></label>
             </div>
             <div class="form-actions">
@@ -836,7 +853,7 @@ body.no-mirror .cam-preview video{transform:none}
             </div>
           </form>
           <div class="member-search">
-            <input id="memberSearch" type="search" placeholder="🔍 이름 · 관번 · 뒷자리 · 연락처 · 소속 검색 (예: 390-1, 010-1234-5678)" aria-label="수련생 검색" autocomplete="off">
+            <input id="memberSearch" type="search" placeholder="🔍 이름 · 관번 · 뒷자리 · 연락처 · 보호자 번호 · 소속 검색 (예: 390-1, 010-1234-5678)" aria-label="수련생 검색" autocomplete="off">
             <button type="button" class="btn sm ghost" id="btnMemberSearchClear" hidden>지우기</button>
           </div>
           <div class="list-head"><h3 class="sec-title" style="margin:0">수련생 목록</h3><span id="memberListSummary" class="dim small"></span></div>
@@ -1118,7 +1135,12 @@ body.no-mirror .cam-preview video{transform:none}
   /* =====================================================================
      0. 상수 · 유틸
      ===================================================================== */
-  const APP_VERSION = '2.7.1';   // v2.7.1: 관장님 전용 전체 연락처(phoneFull) — 자동 하이픈·뒷자리 자동 채움·tel: 링크·검색·CSV·JSON·시트 19열
+  const APP_VERSION = '2.8.0';   // v2.8.0: 보호자 카카오톡 출석 알림(알리고 알림톡) 준비 — parentPhone·parentNotify·parentPhotoConsent · 480px JPEG 스냅샷 photoBase64 · 시트 22열(T~V)
+  /* v2.8.0: 보호자 출석 알림·인증 사진 캡처 설정 (고정값 — 비밀값은 Apps Script 스크립트 속성에만) */
+  const NOTIFY_PHOTO_MAX = 480;        // 스냅샷 긴 변 최대 픽셀
+  const NOTIFY_PHOTO_Q = 0.6;          // JPEG 품질
+  const NOTIFY_PHOTO_MAX_B64 = 300000; // Base64 최대 글자 수(약 220KB) — 넘으면 사진 없이 출석만
+  const NOTIFY_PHOTO_MIN_PHONE = 10;   // 보호자 번호 최소 자리수(숫자만)
   const CODE_IDLE_RETURN_MS = 30000;   // v2.5: 번호 키패드에서 30초 입력이 없으면 얼굴 인식 메인으로 자동 복귀
   const STORAGE_KEY = 'jewang_attendance_kiosk_v1';
   const CAMERA_KEY = 'jewang_attendance_kiosk_camera';   // v2.4: 관장님이 고른 카메라 deviceId (이 기기에만)
@@ -2185,6 +2207,9 @@ body.no-mirror .cam-preview video{transform:none}
       joinDate: payValid(m.joinDate),                                  // v2.7: 입관일 YYYY-MM-DD (선택)
       memberGrade: (m.memberGrade === '정회원' || m.memberGrade === '준회원') ? m.memberGrade : '',   // v2.7: 회원 등급 (정회원 / 준회원)
       phoneFull: phoneFullNorm(m.phoneFull),                           // v2.7.1: 전체 연락처 (선택 · 관장님 관리 화면 전용, 옛 데이터·옛 백업은 빈 값)
+      parentPhone: phoneFullNorm(m.parentPhone),                        // v2.8.0: 보호자 휴대폰 번호 (선택 · 출석 화면 비노출, 옛 데이터는 빈 값)
+      parentNotify: !!m.parentNotify,                                   // v2.8.0: 보호자 카카오톡 출석 알림 ON/OFF (기본 OFF)
+      parentPhotoConsent: !!m.parentPhotoConsent,                       // v2.8.0: 출석 인증 사진 전송 동의 (기본 OFF)
       memo: String(m.memo || ''),
       expiry: /^\d{4}-\d{2}-\d{2}$/.test(String(m.expiry || '')) ? String(m.expiry) : '',
       payDate: payValid(m.payDate),
@@ -3340,7 +3365,7 @@ body.no-mirror .cam-preview video{transform:none}
     };
     state.attendance.push(rec);
     saveState();
-    syncOnCheckin(rec);
+    syncOnCheckin(rec, member);   // v2.8.0: 보호자 알림 ON + 사진 동의 + 카메라 활성이면 작은 JPEG 스냅샷을 photoBase64 로 함께
     // v2.5: 번호 키패드로 출석을 마쳤고 얼굴 인식이 정상이면, 결과 화면이 닫힐 때 얼굴 인식 메인으로 자동 복귀
     pendingFaceReturn = (method === 'code') && canAutoReturnToFace();
     const cheerPick = pickCheerWithIndex(uiLang);   // v2.4: 화면 응원 멘트와 같은 인덱스(idx 0~4)의 한국어 AI 음성 MP3를 재생
@@ -3735,8 +3760,10 @@ body.no-mirror .cam-preview video{transform:none}
     const raw = String(query || '').trim().toLowerCase();
     if (!raw) return true;
     const phoneFull = String(m.phoneFull || '');
-    const phoneFlat = phoneDigits(phoneFull);   // 하이픈·공백 뺀 전화번호 숫자만
-    const hay = [m.name, cleanName(m.name), m.memberNo || '', m.memberGrade || '', m.code4 || '', m.group || '', m.memo || '', m.joinDate || '', phoneFull].join(' ').toLowerCase();
+    // v2.8.0: 보호자 번호(parentPhone · 관리 화면 전용)도 검색 대상에 포함 — 출석 화면에는 여전히 비노출
+    const parentPhone = String(m.parentPhone || '');
+    const phoneFlat = phoneDigits(phoneFull) + ' ' + phoneDigits(parentPhone);   // 하이픈·공백 뺀 전화번호 숫자만
+    const hay = [m.name, cleanName(m.name), m.memberNo || '', m.memberGrade || '', m.code4 || '', m.group || '', m.memo || '', m.joinDate || '', phoneFull, parentPhone].join(' ').toLowerCase();
     const tokens = raw.split(/\s+/).filter(Boolean);
     for (let i = 0; i < tokens.length; i++) {
       const t = tokens[i].replace(/^관번[:：]?/, '').replace(/^#/, '');
@@ -3773,15 +3800,19 @@ body.no-mirror .cam-preview video{transform:none}
       const consentChip = m.biometricConsent ? '<span class="chip green2">생체 동의 ✓</span>' : '<span class="chip dim">생체 동의 ✗</span>';
       const sampleChip = (m.sample && m.name.indexOf('샘플') < 0) ? ' <span class="chip gold">샘플</span>' : '';
       const memberNoChip = m.memberNo ? '<span class="chip memberno">관번 ' + esc(m.memberNo) + '</span>' : '';
+      // v2.8.0: 보호자 알림 배지·보호자 번호 — 관장님 관리 탭(수련생 카드)에만. 출석 화면에는 절대 표시하지 않음
+      const notifyChip = (m.parentNotify && phoneDigits(m.parentPhone)) ? '<span class="chip gold">🔔 보호자 알림' + (m.parentPhotoConsent ? ' · 사진' : '') + '</span>' : '';
+      const parentLine = (m.parentNotify && phoneDigits(m.parentPhone)) ? '<div class="m-phone m-parent-phone">🔔 보호자 ' + esc(m.parentPhone) + (m.parentPhotoConsent ? ' · 사진 동의 ✓' : ' · 사진 동의 ✗') + '</div>' : '';
       const gradeChip = m.memberGrade === '정회원' ? '<span class="chip grade-jeong">정회원</span>' : (m.memberGrade === '준회원' ? '<span class="chip grade-jun">준회원</span>' : '');
       // v2.7.1: 관장님 관리 탭(수련생 카드)에만 전체 연락처 표시 — 누르면 전화 걸기(tel:). 출석 화면에는 절대 표시하지 않음
       const phoneLine = m.phoneFull ? '<div class="m-phone"><a class="m-phone-link" href="' + esc(phoneTelHref(m.phoneFull)) + '" aria-label="' + esc(cleanName(m.name)) + '님께 전화 걸기 ' + esc(m.phoneFull) + '">📞 ' + esc(m.phoneFull) + '</a></div>' : '';
       return '<div class="member-card" data-id="' + esc(m.id) + '">' +
         '<div class="m-main">' +
           '<div class="m-name">' + esc(m.name) + gradeChip + memberNoChip + sampleChip + (m.group ? ' <span class="chip group">' + esc(m.group) + '</span>' : '') + '</div>' +
-          '<div class="m-sub">뒷자리 <b class="gold">' + esc(m.code4 || '----') + '</b> ' + joinDateChip(m) + ' ' + faceChip + ' ' + consentChip + ' ' + expiryChip(m) + '</div>' +
+          '<div class="m-sub">뒷자리 <b class="gold">' + esc(m.code4 || '----') + '</b> ' + joinDateChip(m) + ' ' + faceChip + ' ' + consentChip + ' ' + expiryChip(m) + ' ' + notifyChip + '</div>' +
           '<div class="m-sub m-fee-chips">' + memberFeeChips(m) + '</div>' +
           phoneLine +
+          parentLine +
           (m.memo ? '<div class="m-memo">' + esc(m.memo) + '</div>' : '') +
         '</div>' +
         '<div class="m-actions">' +
@@ -3857,8 +3888,10 @@ body.no-mirror .cam-preview video{transform:none}
     setMfGrade('준회원');
     paintPlanGroup($('#mfPlanGroup'), 'm1');
     const t = $('#memberFormTitle'); if (t) t.textContent = '새 수련생 등록';
-    ['mfName', 'mfCode', 'mfPhoneFull', 'mfGroup', 'mfMemo', 'mfPayDate', 'mfFeeAmount', 'mfPayDay', 'mfPayNote', 'mfMemberNo', 'mfJoinDate'].forEach(function (id) { const el = document.getElementById(id); if (el) el.value = ''; });
+    ['mfName', 'mfCode', 'mfPhoneFull', 'mfGroup', 'mfMemo', 'mfPayDate', 'mfFeeAmount', 'mfPayDay', 'mfPayNote', 'mfMemberNo', 'mfJoinDate', 'mfParentPhone'].forEach(function (id) { const el = document.getElementById(id); if (el) el.value = ''; });
     mfCodeAuto = false;
+    const pn = $('#mfParentNotify'); if (pn) pn.checked = false;
+    const pc = $('#mfParentPhotoConsent'); if (pc) pc.checked = false;
     const exp = $('#mfExpiry'); if (exp) exp.value = '';
     const cons = $('#mfConsent'); if (cons) cons.checked = false;
     const save = $('#mfSave'); if (save) save.textContent = '수련생 저장';
@@ -3887,6 +3920,9 @@ body.no-mirror .cam-preview video{transform:none}
     $('#mfPayDay').value = m.payDay ? String(m.payDay) : '';
     $('#mfPayNote').value = m.payNote || '';
     $('#mfMemo').value = m.memo || '';
+    $('#mfParentPhone').value = m.parentPhone || '';
+    $('#mfParentNotify').checked = !!m.parentNotify;
+    $('#mfParentPhotoConsent').checked = !!m.parentPhotoConsent;
     $('#mfConsent').checked = !!m.biometricConsent;
     $('#mfSave').textContent = '수정 저장';
     $('#mfCancelEdit').hidden = false;
@@ -3922,7 +3958,16 @@ body.no-mirror .cam-preview video{transform:none}
       payDay = Number(payDate.slice(8, 10));
     }
     const consent = $('#mfConsent').checked;
+    // v2.8.0: 보호자 알림 설정 (전부 선택 · 기본 OFF) — 보호자 번호는 출석 화면에 절대 나오지 않고 알림 전용
+    const parentPhone = phoneFullNorm($('#mfParentPhone').value);
+    if (parentPhone && $('#mfParentPhone').value !== parentPhone) $('#mfParentPhone').value = parentPhone;
+    const parentNotify = $('#mfParentNotify').checked;
+    const parentPhotoConsent = $('#mfParentPhotoConsent').checked;
     if (!name) { toast('이름을 입력해 주세요.', 'error'); $('#mfName').focus(); return; }
+    if (parentNotify && phoneDigits(parentPhone).length < NOTIFY_PHOTO_MIN_PHONE) {
+      toast('보호자 알림을 켜려면 보호자 휴대폰 번호를 정확히 입력해 주세요. (예: 010-1234-5678)', 'error');
+      $('#mfParentPhone').focus(); return;
+    }
     if (!/^\d{4}$/.test(code4) && phoneLast4(phoneFull)) { code4 = phoneLast4(phoneFull); $('#mfCode').value = code4; }
     if (!/^\d{4}$/.test(code4)) { toast('휴대폰 뒷자리 4자리(숫자)를 입력해 주세요.', 'error'); $('#mfCode').focus(); return; }
     const dups = state.members.filter(function (m) { return m.code4 === code4 && m.id !== memberEditId; });
@@ -3933,6 +3978,7 @@ body.no-mirror .cam-preview video{transform:none}
       let cleared = false;
       if (!consent && m.faceDescriptors && m.faceDescriptors.length) { m.faceDescriptors = []; m.faceRegisteredAt = null; cleared = true; }
       m.name = name; m.code4 = code4; m.group = group; m.memberGrade = memberGrade; m.memberNo = memberNo; m.joinDate = joinDate; m.phoneFull = phoneFull; m.expiry = expiry; m.memo = memo; m.biometricConsent = consent;
+      m.parentPhone = parentPhone; m.parentNotify = parentNotify; m.parentPhotoConsent = parentPhotoConsent;
       m.payDate = payDate; m.payDay = payDay; m.feeAmount = feeAmount; m.payNote = payNote;
       saveState();
       syncOnMemberSaved(m);
@@ -3941,7 +3987,8 @@ body.no-mirror .cam-preview video{transform:none}
       toast(cleared ? (cleanName(name) + '님 정보를 수정했어요. 동의를 해제해 얼굴 정보도 삭제했어요.' + dupNote)
         : (cleanName(name) + '님 정보를 수정했어요.' + dupNote), 'success');
     } else {
-      const m = normalizeMember({ id: uid(), name: name, code4: code4, group: group, memberGrade: memberGrade, memberNo: memberNo, joinDate: joinDate, phoneFull: phoneFull, memo: memo, expiry: expiry,
+      const m = normalizeMember({ id: uid(), name: name, code4: code4, group: group, memberGrade: memberGrade, memberNo: memberNo, joinDate: joinDate, phoneFull: phoneFull,
+        parentPhone: parentPhone, parentNotify: parentNotify, parentPhotoConsent: parentPhotoConsent, memo: memo, expiry: expiry,
         payDate: payDate, payDay: payDay, feeAmount: feeAmount, payNote: payNote, payments: [],
         biometricConsent: consent, sample: false, createdAt: new Date().toISOString() });
       state.members.push(m);
@@ -4960,6 +5007,15 @@ body.no-mirror .cam-preview video{transform:none}
       const formatted = formatPhoneKR(e.target.value);
       if (e.target.value !== formatted) e.target.value = formatted;
     });
+    // v2.8.0: 보호자 휴대폰 번호 — 숫자만 입력해도 자동 하이픈 (알림 전용 · 출석 화면 비노출)
+    $('#mfParentPhone').addEventListener('input', function (e) {
+      const formatted = formatPhoneKR(e.target.value);
+      if (e.target.value !== formatted) e.target.value = formatted;
+    });
+    $('#mfParentPhone').addEventListener('blur', function (e) {
+      const formatted = formatPhoneKR(e.target.value);
+      if (e.target.value !== formatted) e.target.value = formatted;
+    });
     // v2.7: 수련생 폼 회비 기간 버튼 · 회원 등급 자동 전환 · 납부일 변경 시 만료일 자동 계산 · 만료일 직접 수정은 존중
     $('#mfPlanGroup').addEventListener('click', function (e) {
       const b = e.target.closest ? e.target.closest('button[data-plan]') : null;
@@ -5244,7 +5300,7 @@ body.no-mirror .cam-preview video{transform:none}
     try { localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(syncCfg)); } catch (e) {}
   }
   function saveSyncQueue() {
-    try { localStorage.setItem(SYNC_Q_KEY, JSON.stringify(syncQueue)); } catch (e) {}
+    try { localStorage.setItem(SYNC_Q_KEY, JSON.stringify(syncQueue)); return true; } catch (e) { return false; }
   }
 
   /** 동기화 작업을 하나씩 차례로 실행 (겹쳐서 시트를 엇갈리게 쓰지 않도록) */
@@ -5267,7 +5323,7 @@ body.no-mirror .cam-preview video{transform:none}
   /* ---------- 이 기기 데이터 → 시트로 보낼 모양(그대로 JSON) ---------- */
   function wireMember(m, updatedAt) {
     return {
-      id: m.id, name: m.name, code4: m.code4 || '', group: m.group || '', memberNo: m.memberNo || '', joinDate: m.joinDate || '', memberGrade: m.memberGrade || '', phoneFull: m.phoneFull || '', expiry: m.expiry || '',
+      id: m.id, name: m.name, code4: m.code4 || '', group: m.group || '', memberNo: m.memberNo || '', joinDate: m.joinDate || '', memberGrade: m.memberGrade || '', phoneFull: m.phoneFull || '', parentPhone: m.parentPhone || '', parentNotify: !!m.parentNotify, parentPhotoConsent: !!m.parentPhotoConsent, expiry: m.expiry || '',
       payDate: m.payDate || '', payDay: m.payDay || '', feeAmount: Number(m.feeAmount) || 0,
       payNote: m.payNote || '', memo: m.memo || '', biometricConsent: !!m.biometricConsent,
       faceDescriptors: Array.isArray(m.faceDescriptors) ? m.faceDescriptors : [],
@@ -5308,7 +5364,8 @@ body.no-mirror .cam-preview video{transform:none}
   /* ---------- 시트에서 받은 데이터 → 이 기기 데이터로 합치기 ---------- */
   function memberFromWire(w) {
     return normalizeMember({
-      id: w.id, name: w.name, code4: w.code4, group: w.group, memberNo: w.memberNo, joinDate: w.joinDate, memberGrade: w.memberGrade, phoneFull: w.phoneFull, memo: w.memo, expiry: w.expiry,
+      id: w.id, name: w.name, code4: w.code4, group: w.group, memberNo: w.memberNo, joinDate: w.joinDate, memberGrade: w.memberGrade, phoneFull: w.phoneFull,
+      parentPhone: w.parentPhone, parentNotify: !!w.parentNotify, parentPhotoConsent: !!w.parentPhotoConsent, memo: w.memo, expiry: w.expiry,
       payDate: w.payDate, payDay: w.payDay, feeAmount: w.feeAmount, payNote: w.payNote, payments: [],
       biometricConsent: !!w.biometricConsent, faceDescriptors: w.faceDescriptors,
       faceRegisteredAt: w.faceRegisteredAt || null, sample: false,
@@ -5438,9 +5495,14 @@ body.no-mirror .cam-preview video{transform:none}
     opts = opts || {};
     if (!isSyncConfigured()) return;
     if (opts.supersede) syncQueue = [];
-    syncQueue.push({ id: uid(), action: action, payload: payload || {}, createdAt: Date.now(), tries: 0 });
+    const op = { id: uid(), action: action, payload: payload || {}, createdAt: Date.now(), tries: 0 };
+    syncQueue.push(op);
     syncEnqueueSeq++;
-    saveSyncQueue();
+    if (!saveSyncQueue() && op.payload && op.payload.photoBase64) {
+      // v2.8.0: 저장 공간이 부족하면 사진만 빼고 출석 기록은 대기열에 남깁니다.
+      delete op.payload.photoBase64;
+      saveSyncQueue();
+    }
     updateSyncUI();
     if (opts.immediate !== false) scheduleFlush(0);
   }
@@ -5743,9 +5805,39 @@ body.no-mirror .cam-preview video{transform:none}
     for (let i = 0; i < state.members.length; i++) { const m = state.members[i]; if (m.id === memberId && m.sample) return true; }
     return false;
   }
-  function syncOnCheckin(rec) {
+  /* v2.8.0: 출석 순간 카메라 스냅샷(최대 480px · q=0.6 · Base64) — 보호자 알림 ON + 번호 있음 + 사진 동의일 때만.
+     언제나 try/catch 로 조용히 '' 를 돌려주므로 캡처 실패가 출석을 막지 않습니다. */
+  function captureNotifyPhoto(member) {
+    try {
+      if (!member || member.parentNotify !== true || member.parentPhotoConsent !== true) return '';
+      const v = $('#kioskVideo');
+      if (!v || v.readyState < 2 || !v.videoWidth || !v.videoHeight) return '';
+      const vw = v.videoWidth, vh = v.videoHeight;
+      const scale = Math.min(1, NOTIFY_PHOTO_MAX / Math.max(vw, vh));
+      const w = Math.max(1, Math.round(vw * scale)), h = Math.max(1, Math.round(vh * scale));
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      if (!ctx) return '';
+      ctx.drawImage(v, 0, 0, w, h);
+      const url = c.toDataURL('image/jpeg', NOTIFY_PHOTO_Q);
+      const prefix = 'data:image/jpeg;base64,';
+      if (!url || url.indexOf(prefix) !== 0) return '';
+      const b64 = url.slice(prefix.length);
+      if (!b64 || b64.length > NOTIFY_PHOTO_MAX_B64) return '';
+      return b64;
+    } catch (e) { return ''; }
+  }
+  function syncOnCheckin(rec, member) {
     if (!isSyncActive() || !rec || isSampleMemberId(rec.memberId)) return;
-    enqueueSync('checkin', { log: wireLog(rec) });
+    const payload = { log: wireLog(rec) };
+    // v2.8.0: parentNotify === true && 보호자 번호가 있을 때만 사진을 캡처(동의까지 있을 때만 촬영·첨부)
+    const m = member || state.members.find(function (x) { return x.id === rec.memberId; });
+    if (m && m.parentNotify === true && phoneDigits(m.parentPhone).length >= NOTIFY_PHOTO_MIN_PHONE && m.parentPhotoConsent === true) {
+      const photo = captureNotifyPhoto(m);
+      if (photo) payload.photoBase64 = photo;
+    }
+    enqueueSync('checkin', payload);
   }
   function syncOnMemberSaved(m) {
     if (!isSyncActive() || !m || m.sample) return;
